@@ -21,6 +21,9 @@ public sealed class OrderManagementRowViewModel
 
     /// <summary>VNPAY order the customer has not paid yet: the shop must wait before processing it.</summary>
     public bool AwaitingOnlinePayment { get; init; }
+
+    /// <summary>Customer messages staff have not read yet.</summary>
+    public int UnreadMessages { get; set; }
 }
 
 public sealed class AdminDashboardViewModel
@@ -84,4 +87,7 @@ public sealed class OrderManagementDetailsViewModel
     /// <summary>VNPAY order still unpaid: deadline (UTC) after which it is cancelled automatically.</summary>
     public DateTime? PaymentDeadline { get; init; }
     public bool AwaitingOnlinePayment => PaymentDeadline.HasValue;
+
+    /// <summary>Support thread with the customer (set by the controller).</summary>
+    public OrderChatViewModel? Chat { get; set; }
 }

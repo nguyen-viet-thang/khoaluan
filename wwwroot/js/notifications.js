@@ -80,5 +80,10 @@
         showToast(notification);
     });
 
+    // Order support threads (order-chat.js) listen for this DOM event to refresh live.
+    connection.on('OrderMessageReceived', (payload) => {
+        document.dispatchEvent(new CustomEvent('pp:order-message', { detail: payload }));
+    });
+
     connection.start().catch(() => { /* offline or signed out: notifications still appear on next page load */ });
 })();

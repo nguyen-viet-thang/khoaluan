@@ -4,155 +4,185 @@
 @{
     ViewData["Title"] = $"Yêu cầu {Model.Code}";
     var limits = Model.Limits;
+    var closedBad = Model.Status is ClaimStatus.Rejected or ClaimStatus.Cancelled;
+    string[] steps = ["Gửi yêu cầu", "Cửa hàng duyệt", "Gửi hàng về", "Kiểm tra & xử lý", "Gửi trả cho bạn", "Hoàn tất"];
+    var current = Model.Status switch
+    {
+        ClaimStatus.Submitted or ClaimStatus.NeedMoreInfo => 1,
+        ClaimStatus.Approved => 2,
+        ClaimStatus.Received or ClaimStatus.SentToBrand => 3,
+        ClaimStatus.ReturningToCustomer => 4,
+        ClaimStatus.Completed => 6,
+        _ => 0
+    };
+    var hasTask = Model.CanAddEvidence && Model.Status == ClaimStatus.NeedMoreInfo
+        || Model.Status == ClaimStatus.Approved
+        || Model.Status == ClaimStatus.ReturningToCustomer;
 }
-<section class="section_gap">
-    <div class="container" style="max-width:960px">
+<section class="section_gap claim-page">
+    <div class="container">
+        <a asp-controller="Claims" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Yêu cầu của tôi</a>
         @if (TempData["ClaimSuccess"] is string success) { <div class="alert alert-success" role="alert">@success</div> }
         @if (TempData["ClaimError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <header class="claim-head">
             <div>
-                <h2 class="mb-1">Yêu cầu @Model.Code</h2>
-                <span class="badge @(Model.Status == ClaimStatus.Completed ? "badge-success" : ClaimDisplay.IsClosed(Model.Status) ? "badge-secondary" : "badge-warning")">@ClaimDisplay.StatusText(Model.Status)</span>
-                <span class="text-muted ml-2">@ClaimDisplay.TypeText(Model.Type) · gửi lúc @ShopClock.ToLocal(Model.CreatedAt).ToString("dd/MM/yyyy HH:mm")</span>
+                <h2>Yêu cầu @Model.Code</h2>
+                <p>@ClaimDisplay.TypeText(Model.Type) · @Model.ProductName × @Model.Quantity · gửi lúc @ShopClock.ToLocal(Model.CreatedAt).ToString("dd/MM/yyyy HH:mm")</p>
             </div>
-            <a asp-controller="Claims" asp-action="Index" class="btn btn-outline-primary">Yêu cầu của tôi</a>
-        </div>
+            <span class="claim-chip @(Model.Status == ClaimStatus.Completed ? "is-done" : closedBad ? "is-closed" : Model.Status == ClaimStatus.NeedMoreInfo ? "is-attention" : "is-open")">@ClaimDisplay.StatusText(Model.Status)</span>
+        </header>
 
-        @if (Model.Status == ClaimStatus.NeedMoreInfo)
+        @if (closedBad)
         {
-            <div class="alert alert-warning">Cửa hàng cần thêm minh chứng. Xem lời nhắn trong mục "Tiến trình xử lý" và gửi bổ sung bên dưới.</div>
+            <div class="alert @(Model.Status == ClaimStatus.Rejected ? "alert-danger" : "alert-secondary")">
+                <i class="fa fa-info-circle" aria-hidden="true"></i>
+                @(Model.Status == ClaimStatus.Rejected ? "Yêu cầu không được chấp nhận. Lý do xem trong mục Tiến trình." : "Yêu cầu đã được hủy.")
+                @if (Model.OutboundShippedAt.HasValue)
+                {
+                    <span>Sản phẩm của bạn được gửi trả @ClaimDisplay.ShipmentText(Model.OutboundCarrier, Model.OutboundTrackingCode).</span>
+                }
+            </div>
         }
-        @if (Model.Status == ClaimStatus.Approved)
+        else
         {
-            <div class="card mb-3 border-info">
-                <div class="card-body">
-                    <h5 class="card-title">Gửi sản phẩm về cửa hàng</h5>
-                    <p class="mb-2">Yêu cầu đã được duyệt. Đóng gói sản phẩm giữ nguyên tình trạng (với vợt <strong>không cắt dây</strong>), kèm phụ kiện/tem đi kèm và ghi mã yêu cầu <strong>@Model.Code</strong> bên ngoài gói hàng.</p>
-                    @if (Model.ShopAddress is not null)
-                    {
-                        <p class="mb-2"><strong>Địa chỉ nhận:</strong> @Model.ShopAddress@(Model.ShopHotline is not null ? $" · ĐT {Model.ShopHotline}" : string.Empty)</p>
-                    }
-                    else
-                    {
-                        <p class="mb-2"><strong>Địa chỉ nhận:</strong> xem lời nhắn của cửa hàng trong mục "Tiến trình xử lý".</p>
-                    }
+            <ol class="claim-steps" aria-label="Tiến độ yêu cầu">
+                @for (var index = 0; index < steps.Length; index++)
+                {
+                    <li class="@(index < current ? "is-done" : index == current ? "is-current" : string.Empty)">
+                        <span class="claim-steps__dot">@if (index < current) { <i class="fa fa-check" aria-hidden="true"></i> } else { @(index + 1) }</span>
+                        <span class="claim-steps__label">@steps[index]</span>
+                    </li>
+                }
+            </ol>
+        }
+
+        @if (Model.Resolution is { } resolution)
+        {
+            <div class="alert alert-success"><i class="fa fa-check-circle" aria-hidden="true"></i> Kết quả: <strong>@ClaimDisplay.ResolutionText(resolution)</strong></div>
+        }
+
+        @* ---- The one thing the customer has to do now ---- *@
+        @if (hasTask)
+        {
+            <section class="claim-task">
+                <h3><i class="fa fa-hand-o-right" aria-hidden="true"></i> Việc bạn cần làm</h3>
+                @if (Model.Status == ClaimStatus.NeedMoreInfo && Model.CanAddEvidence)
+                {
+                    <p>Cửa hàng cần thêm minh chứng (xem lời nhắn ở mục Tiến trình). Gửi bổ sung video/ảnh bên dưới.</p>
+                    <form asp-controller="Claims" asp-action="AddEvidence" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                        <input type="file" name="files" class="form-control mb-2" multiple required accept="@limits.VideoExtensions,@limits.ImageExtensions,video/*,image/*" />
+                        <small class="text-muted d-block mb-2">Tối đa @limits.MaxVideos video (≤ @(limits.MaxVideoBytes / 1024 / 1024) MB) và @limits.MaxImages ảnh mỗi lần.</small>
+                        <textarea name="note" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Ghi chú thêm cho cửa hàng (không bắt buộc)"></textarea>
+                        <button type="submit" class="primary-btn"><i class="fa fa-upload" aria-hidden="true"></i> Gửi bổ sung</button>
+                    </form>
+                }
+                else if (Model.Status == ClaimStatus.Approved)
+                {
+                    <p>Đóng gói sản phẩm giữ nguyên tình trạng (vợt <strong>không cắt dây</strong>), kèm phụ kiện/tem và ghi mã <strong>@Model.Code</strong> bên ngoài gói hàng, rồi gửi về
+                        <strong>@(Model.ShopAddress ?? "địa chỉ trong lời nhắn của cửa hàng")</strong>@(Model.ShopHotline is not null ? $" · ĐT {Model.ShopHotline}" : string.Empty).</p>
                     @if (Model.ReturnShippedAt is { } shippedAt)
                     {
                         <div class="alert alert-success mb-2">Bạn đã báo gửi hàng @ClaimDisplay.ShipmentText(Model.ReturnCarrier, Model.ReturnTrackingCode) lúc @ShopClock.ToLocal(shippedAt).ToString("dd/MM HH:mm"). Cửa hàng sẽ báo khi nhận được.</div>
                     }
                     @if (Model.CanReportShipment)
                     {
-                        <form asp-controller="Claims" asp-action="ReportShipment" asp-route-id="@Model.Id" method="post" class="form-row align-items-end">
-                            <div class="col-md-5 form-group mb-2">
-                                <label for="carrier">Đơn vị vận chuyển</label>
-                                <input id="carrier" name="Carrier" class="form-control" list="carrier-list" maxlength="100" required value="@Model.ReturnCarrier" placeholder="VD: Giao Hàng Nhanh (GHN)" />
-                                <datalist id="carrier-list">
-                                    @foreach (var carrier in ClaimDisplay.Carriers) { <option value="@carrier"></option> }
-                                    <option value="@ClaimDisplay.InPerson"></option>
-                                </datalist>
-                            </div>
-                            <div class="col-md-4 form-group mb-2">
-                                <label for="tracking">Mã vận đơn</label>
-                                <input id="tracking" name="TrackingCode" class="form-control" maxlength="100" value="@Model.ReturnTrackingCode" placeholder="Bỏ trống nếu mang tới cửa hàng" />
-                            </div>
-                            <div class="col-md-3 form-group mb-2">
-                                <button type="submit" class="primary-btn w-100">@(Model.ReturnShippedAt.HasValue ? "Cập nhật" : "Tôi đã gửi hàng")</button>
-                            </div>
+                        <form asp-controller="Claims" asp-action="ReportShipment" asp-route-id="@Model.Id" method="post" class="claim-task__row">
+                            <input id="carrier" name="Carrier" class="form-control" list="carrier-list" maxlength="100" required value="@Model.ReturnCarrier" placeholder="Đơn vị vận chuyển (VD: GHN)" aria-label="Đơn vị vận chuyển" />
+                            <datalist id="carrier-list">
+                                @foreach (var carrier in ClaimDisplay.Carriers) { <option value="@carrier"></option> }
+                                <option value="@ClaimDisplay.InPerson"></option>
+                            </datalist>
+                            <input id="tracking" name="TrackingCode" class="form-control" maxlength="100" value="@Model.ReturnTrackingCode" placeholder="Mã vận đơn (bỏ trống nếu mang tới)" aria-label="Mã vận đơn" />
+                            <button type="submit" class="primary-btn"><i class="fa fa-truck" aria-hidden="true"></i> @(Model.ReturnShippedAt.HasValue ? "Cập nhật" : "Tôi đã gửi hàng")</button>
                         </form>
                     }
-                </div>
-            </div>
-        }
-        @if (Model.Status == ClaimStatus.ReturningToCustomer)
-        {
-            <div class="card mb-3 border-success">
-                <div class="card-body">
-                    <h5 class="card-title">Sản phẩm thay thế đang được gửi cho bạn</h5>
-                    <p class="mb-2">Gửi @ClaimDisplay.ShipmentText(Model.OutboundCarrier, Model.OutboundTrackingCode)@(Model.OutboundShippedAt is { } outAt ? $" lúc {ShopClock.ToLocal(outAt):dd/MM HH:mm}" : string.Empty), tới: @Model.DeliveryName · @Model.DeliveryPhone · @Model.DeliveryAddress</p>
+                }
+                else
+                {
+                    <p>Sản phẩm thay thế đang được gửi @ClaimDisplay.ShipmentText(Model.OutboundCarrier, Model.OutboundTrackingCode)@(Model.OutboundShippedAt is { } outAt ? $" từ {ShopClock.ToLocal(outAt):dd/MM HH:mm}" : string.Empty)
+                        tới @Model.DeliveryName · @Model.DeliveryPhone · @Model.DeliveryAddress.</p>
                     @if (Model.CanConfirmReceived)
                     {
                         <form asp-controller="Claims" asp-action="ConfirmReceived" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Xác nhận bạn đã nhận được sản phẩm thay thế?');">
-                            <button type="submit" class="primary-btn">Đã nhận hàng</button>
+                            <button type="submit" class="primary-btn"><i class="fa fa-check" aria-hidden="true"></i> Tôi đã nhận hàng</button>
                         </form>
                     }
-                </div>
-            </div>
+                }
+            </section>
         }
-        @if (Model.Status == ClaimStatus.Rejected && Model.OutboundShippedAt.HasValue)
+        else if (!ClaimDisplay.IsClosed(Model.Status))
         {
-            <div class="alert alert-secondary">Sản phẩm của bạn được gửi trả @ClaimDisplay.ShipmentText(Model.OutboundCarrier, Model.OutboundTrackingCode).</div>
-        }
-        @if (Model.Resolution is { } resolution)
-        {
-            <div class="alert alert-success">Kết quả: <strong>@ClaimDisplay.ResolutionText(resolution)</strong></div>
+            <p class="claim-waiting"><i class="fa fa-hourglass-half" aria-hidden="true"></i> Cửa hàng đang xử lý. Bạn sẽ nhận thông báo ngay khi có cập nhật.</p>
         }
 
-        <div class="row">
-            <div class="col-md-6">
-                <h4>Thông tin yêu cầu</h4>
-                <p><strong>Sản phẩm:</strong> @Model.ProductName (@Model.SKU) × @Model.Quantity</p>
-                <p><strong>Đơn hàng:</strong> <a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">@Model.OrderCode</a> · giao ngày @ShopClock.ToLocal(Model.DeliveredAt).ToString("dd/MM/yyyy")</p>
-                <p><strong>Lỗi:</strong> @Model.DefectCode – @Model.DefectName</p>
-                @if (!string.IsNullOrWhiteSpace(Model.SerialNumber)) { <p><strong>Số serial:</strong> @Model.SerialNumber</p> }
-                <p><strong>Mô tả:</strong><br /><span style="white-space:pre-line">@Model.Description</span></p>
-            </div>
-            <div class="col-md-6">
-                <h4>Tiến trình xử lý</h4>
-                <ul class="list-group">
-                    @foreach (var entry in Model.History)
+        <div class="claim-grid">
+            <div>
+                <section class="claim-card">
+                    <h3>Thông tin yêu cầu</h3>
+                    <dl class="claim-facts">
+                        <dt>Sản phẩm</dt><dd>@Model.ProductName <small>(@Model.SKU) × @Model.Quantity</small></dd>
+                        <dt>Đơn hàng</dt><dd><a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">@Model.OrderCode</a> <small>· giao @ShopClock.ToLocal(Model.DeliveredAt).ToString("dd/MM/yyyy")</small></dd>
+                        <dt>Lỗi</dt><dd>@Model.DefectCode – @Model.DefectName</dd>
+                        @if (!string.IsNullOrWhiteSpace(Model.SerialNumber)) { <dt>Số serial</dt><dd>@Model.SerialNumber</dd> }
+                        <dt>Mô tả</dt><dd class="claim-facts__text">@Model.Description</dd>
+                    </dl>
+                </section>
+
+                <section class="claim-card">
+                    <h3>Minh chứng đã gửi <small>(@Model.Media.Count)</small></h3>
+                    <div class="claim-media">
+                        @foreach (var media in Model.Media)
+                        {
+                            var url = Url.Action("Media", "Claims", new { id = media.Id });
+                            <figure>
+                                @if (media.Kind == ClaimMediaKind.Video)
+                                {
+                                    <video controls preload="metadata" src="@url"></video>
+                                }
+                                else
+                                {
+                                    <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@media.OriginalFileName" loading="lazy" /></a>
+                                }
+                                <figcaption>@media.OriginalFileName · @ClaimDisplay.FileSize(media.SizeBytes)</figcaption>
+                            </figure>
+                        }
+                    </div>
+                    @if (Model.CanAddEvidence && Model.Status != ClaimStatus.NeedMoreInfo)
                     {
-                        <li class="list-group-item">
-                            <div class="d-flex justify-content-between"><strong>@(entry.IsUpdate ? (entry.ByStaff ? "Lời nhắn của cửa hàng" : "Cập nhật") : ClaimDisplay.StatusText(entry.ToStatus))</strong><small class="text-muted">@ShopClock.ToLocal(entry.CreatedAt).ToString("dd/MM HH:mm")</small></div>
-                            <small class="text-muted">@entry.ActorName</small>
-                            @if (!string.IsNullOrWhiteSpace(entry.Note)) { <div style="white-space:pre-line">@entry.Note</div> }
+                        <details class="claim-more">
+                            <summary><i class="fa fa-plus-circle" aria-hidden="true"></i> Gửi thêm minh chứng</summary>
+                            <form asp-controller="Claims" asp-action="AddEvidence" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                                <input type="file" name="files" class="form-control mb-2" multiple required accept="@limits.VideoExtensions,@limits.ImageExtensions,video/*,image/*" />
+                                <textarea name="note" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Ghi chú (không bắt buộc)"></textarea>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Gửi</button>
+                            </form>
+                        </details>
+                    }
+                </section>
+            </div>
+
+            <section class="claim-card">
+                <h3>Tiến trình xử lý</h3>
+                <ol class="claim-timeline">
+                    @foreach (var entry in Enumerable.Reverse(Model.History))
+                    {
+                        <li class="@(entry.ByStaff ? "is-staff" : "is-customer")">
+                            <div class="claim-timeline__head">
+                                <strong>@(entry.IsUpdate ? (entry.ByStaff ? "Lời nhắn của cửa hàng" : "Bạn cập nhật") : ClaimDisplay.StatusText(entry.ToStatus))</strong>
+                                <time>@ShopClock.ToLocal(entry.CreatedAt).ToString("dd/MM HH:mm")</time>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(entry.Note)) { <p>@entry.Note</p> }
                         </li>
                     }
-                </ul>
-            </div>
+                </ol>
+            </section>
         </div>
-
-        <h4 class="mt-4">Minh chứng đã gửi (@Model.Media.Count)</h4>
-        <div class="row">
-            @foreach (var media in Model.Media)
-            {
-                <div class="col-md-6 mb-3">
-                    @if (media.Kind == ClaimMediaKind.Video)
-                    {
-                        <video controls preload="metadata" style="width:100%;max-height:360px;background:#000" src="@Url.Action("Media", "Claims", new { id = media.Id })"></video>
-                    }
-                    else
-                    {
-                        <img src="@Url.Action("Media", "Claims", new { id = media.Id })" alt="@media.OriginalFileName" style="width:100%;max-height:360px;object-fit:contain" />
-                    }
-                    <small class="text-muted">@media.OriginalFileName · @ClaimDisplay.FileSize(media.SizeBytes) · @ShopClock.ToLocal(media.UploadedAt).ToString("dd/MM HH:mm")</small>
-                </div>
-            }
-        </div>
-
-        @if (Model.CanAddEvidence)
-        {
-            <div class="card mt-3">
-                <div class="card-body">
-                    <h5>Gửi minh chứng bổ sung</h5>
-                    <form asp-controller="Claims" asp-action="AddEvidence" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
-                        <div class="form-group">
-                            <input type="file" name="files" class="form-control" multiple required accept="@limits.VideoExtensions,@limits.ImageExtensions,video/*,image/*" />
-                            <small class="text-muted">Tối đa @limits.MaxVideos video (≤ @(limits.MaxVideoBytes / 1024 / 1024) MB) và @limits.MaxImages ảnh mỗi lần.</small>
-                        </div>
-                        <div class="form-group">
-                            <textarea name="note" class="form-control" rows="2" maxlength="1000" placeholder="Ghi chú thêm cho cửa hàng (không bắt buộc)"></textarea>
-                        </div>
-                        <button type="submit" class="primary-btn">Gửi bổ sung</button>
-                    </form>
-                </div>
-            </div>
-        }
 
         @if (Model.CanCancel)
         {
-            <form asp-controller="Claims" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="mt-3" onsubmit="return confirm('Hủy yêu cầu @Model.Code?');">
-                <button type="submit" class="btn btn-outline-danger">Hủy yêu cầu</button>
+            <form asp-controller="Claims" asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="claim-cancel" onsubmit="return confirm('Hủy yêu cầu @Model.Code?');">
+                <button type="submit" class="btn btn-link text-danger p-0"><i class="fa fa-times-circle" aria-hidden="true"></i> Hủy yêu cầu này</button>
             </form>
         }
     </div>

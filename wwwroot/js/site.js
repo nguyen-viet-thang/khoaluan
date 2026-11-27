@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
     const searchBox = document.getElementById('search_input_box');
     const searchInput = document.getElementById('search_input');
     const searchResults = document.getElementById('search_results');
@@ -14,8 +14,16 @@
     }
 
     // Catalog sidebar: ticking a specification applies it right away.
+    // (nice-select re-triggers "change" through jQuery only, so listen there too; submit once.)
     document.querySelectorAll('form[data-auto-submit]').forEach(form => {
-        form.addEventListener('change', () => form.submit());
+        const submit = () => {
+            if (!form.dataset.submitting) {
+                form.dataset.submitting = '1';
+                form.submit();
+            }
+        };
+        form.addEventListener('change', submit);
+        window.jQuery?.(form).on('change', 'select', submit);
     });
 
     const searchForm = document.getElementById('search-form');

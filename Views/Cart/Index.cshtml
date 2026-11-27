@@ -1,4 +1,4 @@
-@model PopPop.Models.CartViewModel
+﻿@model PopPop.Models.CartViewModel
 @inject Microsoft.Extensions.Options.IOptions<PopPop.Models.ShippingOptions> ShippingOptions
 @{
     var shipping = ShippingOptions.Value;
@@ -24,8 +24,11 @@
 
         @if (Model.Items.Count == 0)
         {
-            <p>Giỏ hàng của bạn đang trống.</p>
-            <a asp-controller="Home" asp-action="Index" class="primary-btn">Tiếp tục mua sắm</a>
+            <div class="store-empty">
+                <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                <p>Giỏ hàng của bạn đang trống.</p>
+                <a asp-controller="Products" asp-action="Index" class="primary-btn">Xem sản phẩm</a>
+            </div>
         }
         else
         {
@@ -92,7 +95,7 @@
                 </p>
                 @if (Model.CanCheckout)
                 {
-                    <a asp-controller="Orders" asp-action="Checkout" class="primary-btn">Tiến hành đặt hàng</a>
+                    <a asp-controller="Orders" asp-action="Checkout" class="primary-btn"><i class="fa fa-check" aria-hidden="true"></i> Tiến hành đặt hàng</a>
                 }
                 else
                 {

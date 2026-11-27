@@ -27,4 +27,7 @@ public sealed class OrderDetailsViewModel
 
     /// <summary>Warranty / receipt-defect claims filed for this order (set by the controller).</summary>
     public IReadOnlyList<ClaimRowViewModel> Claims { get; set; } = [];
+
+    /// <summary>Support thread with the shop (set by the controller).</summary>
+    public OrderChatViewModel? Chat { get; set; }
 }

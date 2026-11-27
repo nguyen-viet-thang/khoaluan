@@ -31,6 +31,7 @@ namespace PopPop.Data
         public DbSet<WarrantyClaimMedia> WarrantyClaimMedia { get; set; } = null!;
         public DbSet<WarrantyClaimHistory> WarrantyClaimHistory { get; set; } = null!;
         public DbSet<Notification> Notifications { get; set; } = null!;
+        public DbSet<OrderMessage> OrderMessages { get; set; } = null!;
         public DbSet<SpecAttribute> SpecAttributes { get; set; } = null!;
         public DbSet<SpecOption> SpecOptions { get; set; } = null!;
         public DbSet<ProductSpecValue> ProductSpecValues { get; set; } = null!;
@@ -340,6 +341,15 @@ namespace PopPop.Data
                 entity.Property(e => e.Note).HasMaxLength(2000);
                 entity.Property(e => e.ActorName).IsRequired().HasMaxLength(256);
                 entity.HasOne(e => e.Claim).WithMany(e => e.History).HasForeignKey(e => e.ClaimId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<OrderMessage>(entity =>
+            {
+                entity.Property(e => e.Body).IsRequired().HasMaxLength(1000);
+                entity.HasIndex(e => new { e.OrderId, e.CreatedAt });
+                entity.HasOne(e => e.Order).WithMany(e => e.Messages).HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Cascade);
+                // NoAction: the order already cascades from the user, SQL Server rejects a second cascade path.
+                entity.HasOne(e => e.Sender).WithMany().HasForeignKey(e => e.SenderUserId).OnDelete(DeleteBehavior.NoAction);
             });
 
             modelBuilder.Entity<Notification>(entity =>

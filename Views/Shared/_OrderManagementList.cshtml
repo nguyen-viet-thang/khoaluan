@@ -1,4 +1,4 @@
-@model PopPop.Models.OrderManagementListViewModel
+﻿@model PopPop.Models.OrderManagementListViewModel
 @using PopPop.Data.Entities.Enums
 @using PopPop.Services.Implementations
 @* Order work queue shared by the Admin and Staff areas. Caller sets ViewData["Area"].
@@ -118,7 +118,13 @@
                                         <input type="checkbox" class="form-check-input" name="ids" value="@order.Id" form="order-bulk-form" data-check-item aria-label="Chọn đơn @order.OrderCode" />
                                     }
                                 </td>
-                                <td><a class="admin-link" asp-area="@area" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" asp-route-returnUrl="@returnUrl">@order.OrderCode</a></td>
+                                <td><a class="admin-link" asp-area="@area" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" asp-route-returnUrl="@returnUrl">@order.OrderCode</a>
+                                    @if (order.UnreadMessages > 0)
+                                    {
+                                        <a class="admin-msg-badge" asp-area="@area" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" asp-route-returnUrl="@returnUrl" asp-fragment="order-chat"
+                                           title="@order.UnreadMessages tin nhắn mới của khách"><i class="fa fa-comment"></i>@order.UnreadMessages</a>
+                                    }
+                                </td>
                                 <td>@order.CustomerName<div class="admin-stat-note">@order.CustomerPhone</div></td>
                                 <td>@ShopClock.ToLocal(order.CreatedAt).ToString("dd/MM HH:mm")<div class="admin-stat-note">@OrderDisplay.Ago(order.CreatedAt)</div></td>
                                 <td>

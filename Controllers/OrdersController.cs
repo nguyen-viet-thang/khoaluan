@@ -19,14 +19,17 @@ public class OrdersController : Controller
     private readonly UserManager<User> _userManager;
     private readonly IWarrantyClaimService _claimService;
     private readonly IVnPayPaymentService _vnPayPaymentService;
+    private readonly IOrderMessageService _messageService;
 
     public OrdersController(
         ICartService cartService,
         IOrderService orderService,
         UserManager<User> userManager,
         IWarrantyClaimService claimService,
-        IVnPayPaymentService vnPayPaymentService)
+        IVnPayPaymentService vnPayPaymentService,
+        IOrderMessageService messageService)
     {
+        _messageService = messageService;
         _cartService = cartService;
         _orderService = orderService;
         _userManager = userManager;
@@ -38,6 +41,12 @@ public class OrdersController : Controller
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var orders = await _orderService.GetOrdersForUserAsync(GetUserId(), cancellationToken);
+        var unread = await _messageService.CountUnreadAsync(orders.Orders.Select(order => order.Id).ToList(), fromStaff: true, cancellationToken);
+        foreach (var order in orders.Orders)
+        {
+            order.UnreadMessages = unread.GetValueOrDefault(order.Id);
+        }
+
         return View(orders);
     }
 
@@ -219,6 +228,7 @@ public class OrdersController : Controller
         }
 
         order.Claims = await _claimService.GetForCustomerAsync(GetUserId(), id, cancellationToken);
+        order.Chat = await BuildChatAsync(id, cancellationToken);
         return View(order);
     }
 
@@ -241,6 +251,65 @@ public class OrdersController : Controller
         }
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Support thread only (live refresh after "OrderMessageReceived").</summary>
+    [HttpGet]
+    public async Task<IActionResult> Messages(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return PartialView("_OrderChatThread", await BuildChatAsync(id, cancellationToken));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendMessage(int id, string? body, CancellationToken cancellationToken)
+    {
+        var isFetch = Request.Headers["X-Requested-With"] == "fetch";
+        try
+        {
+            await _messageService.SendFromCustomerAsync(id, GetUserId(), body, cancellationToken);
+            if (isFetch)
+            {
+                return PartialView("_OrderChatThread", await BuildChatAsync(id, cancellationToken));
+            }
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (InvalidOperationException exception)
+        {
+            if (isFetch)
+            {
+                return BadRequest(exception.Message);
+            }
+
+            TempData["OrderError"] = exception.Message;
+        }
+
+        return Redirect(Url.Action(nameof(Details), new { id }) + "#order-chat");
+    }
+
+    private async Task<OrderChatViewModel> BuildChatAsync(int id, CancellationToken cancellationToken)
+    {
+        var (orderCode, messages) = await _messageService.GetForCustomerAsync(id, GetUserId(), cancellationToken);
+        return new OrderChatViewModel
+        {
+            OrderId = id,
+            OrderCode = orderCode,
+            ViewerIsStaff = false,
+            ThreadUrl = Url.Action(nameof(Messages), new { id })!,
+            SendUrl = Url.Action(nameof(SendMessage), new { id })!,
+            Messages = messages,
+            QuickReplies = OrderChatDefaults.CustomerQuickReplies
+        };
     }
 
     private async Task LoadCartSummaryAsync(CheckoutViewModel model, CancellationToken cancellationToken)

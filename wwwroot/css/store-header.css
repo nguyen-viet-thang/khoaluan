@@ -526,7 +526,9 @@
     }
 }
 
-.store-header .store-header__links .store-header__advisor i {
+.store-header .store-header__links .nav-link > i {
     color: var(--header-accent);
-    margin-right: 3px;
+    margin-right: 4px;
+    width: 14px;
+    text-align: center;
 }

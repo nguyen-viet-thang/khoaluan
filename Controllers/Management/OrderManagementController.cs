@@ -1,5 +1,7 @@
+﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using PopPop.Data.Entities.Enums;
+using PopPop.Models;
 using PopPop.Services.Interfaces;
 
 namespace PopPop.Controllers.Management;
@@ -11,16 +13,24 @@ namespace PopPop.Controllers.Management;
 public abstract class OrderManagementController : Controller
 {
     private readonly IOrderService _orderService;
+    private readonly IOrderMessageService _messageService;
 
-    protected OrderManagementController(IOrderService orderService)
+    protected OrderManagementController(IOrderService orderService, IOrderMessageService messageService)
     {
         _orderService = orderService;
+        _messageService = messageService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index(OrderStatus? status, string? search, CancellationToken cancellationToken)
     {
         var model = await _orderService.GetManagementOrdersAsync(status, search, cancellationToken);
+        var unread = await _messageService.CountUnreadAsync(model.Orders.Select(order => order.Id).ToList(), fromStaff: false, cancellationToken);
+        foreach (var order in model.Orders)
+        {
+            order.UnreadMessages = unread.GetValueOrDefault(order.Id);
+        }
+
         return View(model);
     }
 
@@ -34,6 +44,7 @@ public abstract class OrderManagementController : Controller
         }
 
         ViewData["ReturnUrl"] = LocalOrNull(returnUrl);
+        model.Chat = await BuildChatAsync(id, cancellationToken);
         return View(model);
     }
 
@@ -96,6 +107,67 @@ public abstract class OrderManagementController : Controller
 
         return BackToList(returnUrl);
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Messages(int id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return PartialView("_OrderChatThread", await BuildChatAsync(id, cancellationToken));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendMessage(int id, string? body, string? returnUrl, CancellationToken cancellationToken)
+    {
+        var isFetch = Request.Headers["X-Requested-With"] == "fetch";
+        try
+        {
+            await _messageService.SendFromStaffAsync(id, UserId, body, cancellationToken);
+            if (isFetch)
+            {
+                return PartialView("_OrderChatThread", await BuildChatAsync(id, cancellationToken));
+            }
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (InvalidOperationException exception)
+        {
+            if (isFetch)
+            {
+                return BadRequest(exception.Message);
+            }
+
+            TempData["ErrorMessage"] = exception.Message;
+        }
+
+        return Redirect(Url.Action(nameof(Details), new { id, returnUrl = LocalOrNull(returnUrl) }) + "#order-chat");
+    }
+
+    private async Task<OrderChatViewModel> BuildChatAsync(int id, CancellationToken cancellationToken)
+    {
+        var (orderCode, messages) = await _messageService.GetForStaffAsync(id, UserId, cancellationToken);
+        return new OrderChatViewModel
+        {
+            OrderId = id,
+            OrderCode = orderCode,
+            ViewerIsStaff = true,
+            ThreadUrl = Url.Action(nameof(Messages), new { id })!,
+            SendUrl = Url.Action(nameof(SendMessage), new { id })!,
+            Messages = messages,
+            QuickReplies = OrderChatDefaults.StaffQuickReplies
+        };
+    }
+
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? throw new InvalidOperationException("Không xác định được tài khoản hiện tại.");
 
     private string ActorName => User.Identity?.Name ?? "nhân viên";
 

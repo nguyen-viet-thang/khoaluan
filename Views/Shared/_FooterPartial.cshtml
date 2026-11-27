@@ -1,59 +1,45 @@
 ﻿@inject Microsoft.Extensions.Options.IOptions<PopPop.Models.StoreOptions> StoreOptionsAccessor
 @inject Microsoft.Extensions.Options.IOptions<PopPop.Models.ShippingOptions> ShippingOptionsAccessor
+@inject PopPop.Services.Interfaces.IVnPayPaymentService VnPay
 @{
     var store = StoreOptionsAccessor.Value;
     var shipping = ShippingOptionsAccessor.Value;
-    var hasContact = !string.IsNullOrWhiteSpace(store.Hotline)
-        || !string.IsNullOrWhiteSpace(store.Address) || !string.IsNullOrWhiteSpace(store.OpeningHours);
+    var shippingText = shipping.Fee == 0
+        ? "Miễn phí giao hàng mọi đơn"
+        : shipping.FreeShippingThreshold > 0
+            ? $"Miễn phí giao hàng cho đơn từ {shipping.FreeShippingThreshold:N0} ₫"
+            : $"Phí giao hàng {shipping.Fee:N0} ₫";
 }
-<footer class="footer-area section_gap" id="contact">
+<footer class="footer-area store-footer" id="contact">
     <div class="container">
-        <div class="row">
-            <div class="col-lg-4 col-md-6 col-sm-6">
-                <div class="single-footer-widget">
-                    <h6>Về @store.Name</h6>
-                    <p>@store.Name chuyên dụng cụ cầu lông chính hãng: vợt, giày, quần áo, quả cầu, cước và phụ kiện cho tập luyện và thi đấu.</p>
-                </div>
+        <div class="store-footer__grid">
+            <div class="store-footer__about">
+                <img src="~/img/logo.png" alt="@store.Name" class="store-footer__logo" />
+                <p>Dụng cụ cầu lông chính hãng: vợt, giày, quần áo, quả cầu, cước và phụ kiện cho tập luyện và thi đấu.</p>
+                <ul class="store-footer__list">
+                    @if (!string.IsNullOrWhiteSpace(store.Hotline)) { <li><i class="fa fa-phone" aria-hidden="true"></i><a href="tel:@store.Hotline">@store.Hotline</a></li> }
+                    @if (!string.IsNullOrWhiteSpace(store.Address)) { <li><i class="fa fa-map-marker" aria-hidden="true"></i>@store.Address</li> }
+                    @if (!string.IsNullOrWhiteSpace(store.OpeningHours)) { <li><i class="fa fa-clock-o" aria-hidden="true"></i>@store.OpeningHours</li> }
+                    @if (!string.IsNullOrWhiteSpace(store.FacebookUrl)) { <li><i class="fa fa-facebook-square" aria-hidden="true"></i><a href="@store.FacebookUrl" target="_blank" rel="noopener">Facebook</a></li> }
+                </ul>
             </div>
-            <div class="col-lg-3 col-md-6 col-sm-6">
-                <div class="single-footer-widget">
-                    <h6>Mua sắm</h6>
-                    <ul class="store-footer__links">
-                        <li><a asp-controller="Products" asp-action="Index">Tất cả sản phẩm</a></li>
-                        <li><a asp-controller="Cart" asp-action="Index">Giỏ hàng</a></li>
-                        <li><a asp-controller="Orders" asp-action="Index">Đơn hàng của tôi</a></li>
-                    </ul>
-                </div>
+            <div>
+                <h6>Mua sắm</h6>
+                <ul class="store-footer__list">
+                    <li><i class="fa fa-th-large" aria-hidden="true"></i><a asp-area="" asp-controller="Products" asp-action="Index">Tất cả sản phẩm</a></li>
+                    <li><i class="fa fa-magic" aria-hidden="true"></i><a asp-area="" asp-controller="Advisor" asp-action="Index">Tư vấn chọn vợt</a></li>
+                    <li><i class="fa fa-shield" aria-hidden="true"></i><a asp-area="" asp-controller="Claims" asp-action="Start">Bảo hành &amp; đổi hàng</a></li>
+                </ul>
             </div>
-            <div class="col-lg-3 col-md-6 col-sm-6">
-                <div class="single-footer-widget">
-                    <h6>Chính sách</h6>
-                    <ul class="store-footer__links">
-                        <li>Thanh toán khi nhận hàng (COD)</li>
-                        <li>Phí giao hàng @(shipping.Fee == 0 ? "miễn phí" : $"{shipping.Fee:N0} ₫")@(shipping.Fee > 0 && shipping.FreeShippingThreshold > 0 ? $", miễn phí cho đơn từ {shipping.FreeShippingThreshold:N0} ₫" : string.Empty)</li>
-                        <li>Hủy đơn trực tuyến khi đơn chưa được xác nhận</li>
-                    </ul>
-                </div>
-            </div>
-            <div class="col-lg-2 col-md-6 col-sm-6">
-                <div class="single-footer-widget">
-                    <h6>Liên hệ</h6>
-                    @if (hasContact)
-                    {
-                        <ul class="store-footer__links">
-                            @if (!string.IsNullOrWhiteSpace(store.Hotline)) { <li><i class="fa fa-phone mr-1"></i>@store.Hotline</li> }
-                                            @if (!string.IsNullOrWhiteSpace(store.Address)) { <li><i class="fa fa-map-marker mr-1"></i>@store.Address</li> }
-                            @if (!string.IsNullOrWhiteSpace(store.OpeningHours)) { <li><i class="fa fa-clock-o mr-1"></i>@store.OpeningHours</li> }
-                        </ul>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(store.FacebookUrl))
-                    {
-                        <div class="footer-social d-flex align-items-center">
-                            <a href="@store.FacebookUrl" target="_blank" rel="noopener" aria-label="Facebook"><i class="fa fa-facebook"></i></a>
-                        </div>
-                    }
-                </div>
+            <div>
+                <h6>Chính sách</h6>
+                <ul class="store-footer__list">
+                    <li><i class="fa fa-truck" aria-hidden="true"></i>@shippingText</li>
+                    <li><i class="fa fa-credit-card" aria-hidden="true"></i>Thanh toán khi nhận hàng (COD)@(VnPay.IsConfigured ? " hoặc qua VNPAY" : string.Empty)</li>
+                    <li><i class="fa fa-undo" aria-hidden="true"></i>Tự hủy đơn khi cửa hàng chưa xác nhận</li>
+                </ul>
             </div>
         </div>
+        <div class="store-footer__bottom">© @DateTime.Now.Year @store.Name. Dự án khóa luận, không phục vụ mục đích thương mại.</div>
     </div>
 </footer>

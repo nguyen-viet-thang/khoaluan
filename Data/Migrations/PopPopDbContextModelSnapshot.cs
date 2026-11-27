@@ -2113,6 +2113,44 @@ namespace PopPop.Data.Migrations
                     b.ToTable("OrderItems");
                 });
 
+            modelBuilder.Entity("PopPop.Data.Entities.OrderMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("FromStaff")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.HasIndex("OrderId", "CreatedAt");
+
+                    b.ToTable("OrderMessages");
+                });
+
             modelBuilder.Entity("PopPop.Data.Entities.Product", b =>
                 {
                     b.Property<int>("Id")
@@ -6643,6 +6681,25 @@ namespace PopPop.Data.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("PopPop.Data.Entities.OrderMessage", b =>
+                {
+                    b.HasOne("PopPop.Data.Entities.Order", "Order")
+                        .WithMany("Messages")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PopPop.Data.Entities.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("PopPop.Data.Entities.Product", b =>
                 {
                     b.HasOne("PopPop.Data.Entities.Brand", "Brand")
@@ -6837,6 +6894,8 @@ namespace PopPop.Data.Migrations
 
             modelBuilder.Entity("PopPop.Data.Entities.Order", b =>
                 {
+                    b.Navigation("Messages");
+
                     b.Navigation("OrderItems");
                 });
 

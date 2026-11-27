@@ -1,4 +1,4 @@
-@using System.Security.Claims
+﻿@using System.Security.Claims
 @using PopPop.Services.Interfaces
 @inject IHeaderBadgeService HeaderBadgeService
 
@@ -36,10 +36,9 @@
 
             <div class="collapse navbar-collapse store-header__menu" id="store-header-menu">
                 <ul class="navbar-nav store-header__links">
-                    <li class="nav-item"><a class="nav-link @ActiveClass("Home", "Index")" aria-current="@Current("Home", "Index")" asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
                     <li class="nav-item dropdown store-mega">
                         <a class="nav-link dropdown-toggle @ActiveClass("Products")" aria-current="@Current("Products")" href="@Url.Action("Index", "Products", new { area = "" })"
-                           id="store-mega-toggle" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Sản phẩm</a>
+                           id="store-mega-toggle" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fa fa-th-large" aria-hidden="true"></i> Sản phẩm</a>
                         <div class="dropdown-menu store-mega__panel" aria-labelledby="store-mega-toggle">
                             <div class="store-mega__col">
                                 <h6>Danh mục</h6>
@@ -61,18 +60,12 @@
                             </div>
                             <div class="store-mega__foot">
                                 <a asp-area="" asp-controller="Products" asp-action="Index" class="store-mega__all">Xem tất cả sản phẩm <span class="lnr lnr-arrow-right" aria-hidden="true"></span></a>
-                                <a asp-area="" asp-controller="Products" asp-action="Index" asp-route-sort="newest">Hàng mới về</a>
                             </div>
                         </div>
                     </li>
-                    <li class="nav-item"><a class="nav-link store-header__advisor @ActiveClass("Advisor")" aria-current="@Current("Advisor")" asp-area="" asp-controller="Advisor" asp-action="Index"><i class="fa fa-magic" aria-hidden="true"></i> Tư vấn chọn vợt</a></li>
+                    <li class="nav-item"><a class="nav-link @ActiveClass("Advisor")" aria-current="@Current("Advisor")" asp-area="" asp-controller="Advisor" asp-action="Index"><i class="fa fa-magic" aria-hidden="true"></i> Tư vấn chọn vợt</a></li>
                     @* Guests are sent to login first, then back to the order-code form. *@
-                    <li class="nav-item"><a class="nav-link @ActiveClass("Claims")" aria-current="@Current("Claims")" asp-area="" asp-controller="Claims" asp-action="Start">Bảo hành</a></li>
-                    @if (isCustomer)
-                    {
-                        <li class="nav-item"><a class="nav-link @ActiveClass("Orders")" aria-current="@Current("Orders")" asp-area="" asp-controller="Orders" asp-action="Index">Đơn hàng</a></li>
-                    }
-                    <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="contact">Liên hệ</a></li>
+                    <li class="nav-item"><a class="nav-link @ActiveClass("Claims")" aria-current="@Current("Claims")" asp-area="" asp-controller="Claims" asp-action="Start"><i class="fa fa-shield" aria-hidden="true"></i> Bảo hành</a></li>
                 </ul>
             </div>
 

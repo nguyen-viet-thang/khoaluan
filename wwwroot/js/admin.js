@@ -5,18 +5,22 @@
         window.Chart.defaults.font.family = '"Nunito", system-ui, sans-serif';
     }
 
-
-    // 1. Highlight the sidebar link of the current page (longest matching path wins).
+    // 1. Highlight the sidebar link of the current page (longest matching path wins;
+    //    data-also lists extra path prefixes that belong to the same menu item).
     const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
     let best = null;
     let bestLength = -1;
     document.querySelectorAll('.admin-nav a[href]').forEach(link => {
-        const href = new URL(link.href, window.location.origin).pathname.toLowerCase().replace(/\/+$/, '');
-        const matches = path === href || path.startsWith(`${href}/`);
-        if (matches && href.length > bestLength) {
-            best = link;
-            bestLength = href.length;
-        }
+        const prefixes = [new URL(link.href, window.location.origin).pathname, ...(link.dataset.also || '').split(',')]
+            .map(prefix => prefix.trim().toLowerCase().replace(/\/+$/, ''))
+            .filter(Boolean);
+        prefixes.forEach(prefix => {
+            const matches = path === prefix || path.startsWith(`${prefix}/`);
+            if (matches && prefix.length > bestLength) {
+                best = link;
+                bestLength = prefix.length;
+            }
+        });
     });
     best?.classList.add('active');
     best?.setAttribute('aria-current', 'page');

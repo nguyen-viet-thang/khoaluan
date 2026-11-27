@@ -1,4 +1,4 @@
-@model PopPop.Models.OrderDetailsViewModel
+﻿@model PopPop.Models.OrderDetailsViewModel
 @using PopPop.Data.Entities.Enums
 
 @{
@@ -26,6 +26,7 @@
 
 <section class="section_gap">
     <div class="container">
+        <a asp-controller="Orders" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Đơn hàng của tôi</a>
         @if (TempData["OrderSuccess"] is string orderSuccess)
         {
             <div class="alert alert-success" role="alert">@orderSuccess</div>
@@ -53,10 +54,10 @@
                     </div>
                 </div>
                 <div class="order-pay-card__actions">
-                    <a asp-controller="Orders" asp-action="Pay" asp-route-id="@Model.Id" class="primary-btn" id="order-pay-now">Thanh toán ngay</a>
+                    <a asp-controller="Orders" asp-action="Pay" asp-route-id="@Model.Id" class="primary-btn" id="order-pay-now"><i class="fa fa-credit-card" aria-hidden="true"></i> Thanh toán ngay</a>
                     <form asp-controller="Orders" asp-action="SwitchToCod" asp-route-id="@Model.Id" method="post"
                           onsubmit="return confirm('Chuyển đơn @Model.OrderCode sang thanh toán khi nhận hàng (COD)?');">
-                        <button type="submit" class="btn btn-outline-secondary">Đổi sang COD</button>
+                        <button type="submit" class="btn btn-outline-secondary"><i class="fa fa-money" aria-hidden="true"></i> Đổi sang COD</button>
                     </form>
                 </div>
             </div>
@@ -153,6 +154,11 @@
             <p class="text-muted mt-2 mb-0">Trạng thái được cập nhật bởi nhân viên cửa hàng.</p>
         </div>
 
+        @if (Model.Chat is not null)
+        {
+            <div class="mt-4"><partial name="_OrderChat" model="Model.Chat" /></div>
+        }
+
         @if (Model.CanCancel)
         {
             <div class="card mt-4">
@@ -198,14 +204,12 @@
                     @if (Model.Status == OrderStatus.Completed)
                     {
                         <p class="text-muted mb-2">Sản phẩm bị lỗi khi nhận hàng hoặc gặp lỗi thuộc diện bảo hành của hãng? Gửi yêu cầu kèm video minh chứng. Cửa hàng không đổi hàng vì không vừa ý.</p>
-                        <a asp-controller="Claims" asp-action="Create" asp-route-orderId="@Model.Id" class="btn btn-outline-primary">Yêu cầu bảo hành / đổi hàng</a>
+                        <a asp-controller="Claims" asp-action="Create" asp-route-orderId="@Model.Id" class="btn btn-outline-primary"><i class="fa fa-shield" aria-hidden="true"></i> Yêu cầu bảo hành / đổi hàng</a>
                     }
                 </div>
             </div>
         }
 
-        <a asp-controller="Orders" asp-action="Index" class="btn btn-outline-primary mt-4">Đơn hàng của tôi</a>
-        <a asp-controller="Home" asp-action="Index" class="primary-btn mt-4">Tiếp tục mua sắm</a>
     </div>
 </section>
 

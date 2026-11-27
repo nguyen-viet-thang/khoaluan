@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 using PopPop.Data.Entities;
 using PopPop.Data.Entities.Enums;
 using PopPop.Hubs;
@@ -140,6 +140,38 @@ public sealed class NotificationService : INotificationService
         {
             // The customer's action already succeeded; a notification problem must not turn it into an error page.
             _logger.LogError(exception, "Could not notify staff: {Title}", title);
+        }
+    }
+
+    public async Task NotifyOrderMessageAsync(
+        int orderId,
+        string orderCode,
+        string customerUserId,
+        bool fromStaff,
+        string body,
+        CancellationToken cancellationToken = default)
+    {
+        var preview = body.Length > 160 ? body[..160] + "…" : body;
+        if (fromStaff)
+        {
+            await NotifyCustomerAsync(customerUserId, $"Cửa hàng trả lời về đơn {orderCode}", preview,
+                $"/Orders/Details/{orderId}#order-chat", cancellationToken);
+        }
+        else
+        {
+            await NotifyStaffAsync($"Khách nhắn về đơn {orderCode}", preview,
+                $"/Staff/Orders/Details/{orderId}#order-chat", cancellationToken);
+        }
+
+        try
+        {
+            var staffIds = await _notificationRepository.GetActiveStaffUserIdsAsync(cancellationToken);
+            await _hubContext.Clients.Users(staffIds.Append(customerUserId).Distinct().ToList())
+                .SendAsync(NotificationHub.OrderMessageEvent, new OrderMessagePush(orderId), cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "Could not push order message event for order {OrderId}", orderId);
         }
     }
 

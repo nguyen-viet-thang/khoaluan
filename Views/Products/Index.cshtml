@@ -41,7 +41,7 @@
     </div>
 </section>
 
-<div class="container section_gap">
+<div class="container store-page">
     <div class="row">
         <aside class="col-xl-3 col-lg-4 col-md-5">
             <div class="sidebar-categories">
@@ -146,7 +146,7 @@
         </aside>
 
         <main class="col-xl-9 col-lg-8 col-md-7">
-            <form asp-controller="Products" asp-action="Index" method="get" class="filter-bar d-flex flex-wrap align-items-center">
+            <form asp-controller="Products" asp-action="Index" method="get" class="filter-bar d-flex flex-wrap align-items-center" data-auto-submit>
                 <input type="hidden" name="categoryId" value="@Model.CategoryId" />
                         <input type="hidden" name="brandId" value="@Model.BrandId" />
                 <input type="hidden" name="q" value="@Model.Search" />
@@ -163,7 +163,7 @@
                         <option value="name" selected="@(Model.SortBy == "name" ? "selected" : null)">Tên A–Z</option>
                     </select>
                 </div>
-                <button type="submit" class="primary-btn ml-3">Sắp xếp</button>
+                <noscript><button type="submit" class="primary-btn ml-3">Sắp xếp</button></noscript>
             </form>
 
             @if (hasActiveFilters)

@@ -1,4 +1,4 @@
-using PopPop.Data.Entities.Enums;
+﻿using PopPop.Data.Entities.Enums;
 
 namespace PopPop.Data.Entities;
 
@@ -78,4 +78,5 @@ public class Order : IBaseEntity<int>
     // Navigation properties
     public virtual User? User { get; set; }
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+    public virtual ICollection<OrderMessage> Messages { get; set; } = new List<OrderMessage>();
 }

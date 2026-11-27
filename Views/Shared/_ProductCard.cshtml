@@ -1,9 +1,15 @@
 @model PopPop.Models.ProductCardViewModel
 <div class="single-product store-product-card">
-    <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="store-product-card__image">
-        <img src="@Url.Content(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "~/img/logo.png" : Model.ImageUrl)"
-             alt="@Model.Name" loading="lazy" />
-    </a>
+    <div class="store-product-card__media">
+        <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="store-product-card__image" tabindex="-1" aria-hidden="true">
+            <img src="@Url.Content(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "~/img/logo.png" : Model.ImageUrl)"
+                 alt="" loading="lazy" />
+        </a>
+        @* Slides up at the bottom of the image on hover (always visible on touch screens); no layout shift. *@
+        <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="store-product-card__cta">
+            <i class="fa fa-eye" aria-hidden="true"></i> Xem chi tiết
+        </a>
+    </div>
     <div class="product-details">
         <h6><a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="store-product-card__name">@Model.Name</a></h6>
         <div class="price"><h6>@(Model.Price > 0 ? $"{Model.Price:N0} ₫" : "Liên hệ")</h6></div>

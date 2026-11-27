@@ -122,6 +122,8 @@ builder.Services.AddScoped<ISpecRepository, SpecRepository>();
 builder.Services.AddScoped<ISpecManagementService, SpecManagementService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IAdvisorRepository, AdvisorRepository>();
+builder.Services.AddScoped<IOrderMessageRepository, OrderMessageRepository>();
+builder.Services.AddScoped<IOrderMessageService, OrderMessageService>();
 builder.Services.AddScoped<IRacketAdvisorService, RacketAdvisorService>();
 
 // Register services

@@ -1,4 +1,4 @@
-@model PopPop.Models.ClaimListViewModel
+﻿@model PopPop.Models.ClaimListViewModel
 @using PopPop.Data.Entities.Enums
 @using PopPop.Models
 @using PopPop.Services.Implementations
@@ -9,7 +9,11 @@
     <div><h2>Yêu cầu bảo hành &amp; đổi hàng</h2><p>@Model.OpenCount yêu cầu đang chờ xử lý. Yêu cầu được sắp theo trạng thái trong quy trình (Chờ duyệt → … → Đang gửi hàng cho khách → Hoàn tất / Từ chối / Khách hủy); trong mỗi trạng thái, yêu cầu chờ lâu nhất ở trên.</p></div>
 </div>
 <form class="admin-toolbar" method="get">
-    <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Mã yêu cầu, mã đơn, sản phẩm, khách hàng, SĐT" aria-label="Tìm yêu cầu" />
+    <div class="admin-search">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input class="form-control" type="search" name="search" value="@Model.Search" placeholder="Mã yêu cầu, mã đơn, sản phẩm, khách hàng, SĐT (Enter để tìm)" aria-label="Tìm yêu cầu" data-hotkey="/" />
+        <kbd title="Nhấn / để tìm nhanh">/</kbd>
+    </div>
     <select class="form-select" name="status" aria-label="Lọc trạng thái">
         <option value="">Tất cả trạng thái</option>
         @foreach (var status in ClaimDisplay.OrderedStatuses)
@@ -22,8 +26,10 @@
         <option value="@ClaimType.ReceiptDefect" selected="@(Model.Type == ClaimType.ReceiptDefect)">Lỗi khi nhận hàng</option>
         <option value="@ClaimType.Warranty" selected="@(Model.Type == ClaimType.Warranty)">Bảo hành</option>
     </select>
-    <button class="btn btn-primary" type="submit"><i class="fa fa-search me-1"></i>Lọc</button>
-    <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Claims" asp-action="Index">Xóa lọc</a>
+    @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.Status.HasValue || Model.Type.HasValue)
+    {
+        <a class="btn btn-outline-secondary" asp-area="Staff" asp-controller="Claims" asp-action="Index"><i class="fa fa-times"></i>Xóa lọc</a>
+    }
 </form>
 <div class="admin-panel">
     <div class="admin-panel-header"><h3>@Model.Claims.Count yêu cầu</h3></div>

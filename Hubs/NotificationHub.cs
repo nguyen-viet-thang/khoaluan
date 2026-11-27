@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace PopPop.Hubs;
@@ -11,4 +11,7 @@ namespace PopPop.Hubs;
 public sealed class NotificationHub : Hub
 {
     public const string ReceivedEvent = "NotificationReceived";
+
+    /// <summary>An order's support thread got a new message (payload: <c>{ orderId }</c>).</summary>
+    public const string OrderMessageEvent = "OrderMessageReceived";
 }

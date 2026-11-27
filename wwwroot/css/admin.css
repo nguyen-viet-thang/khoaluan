@@ -111,3 +111,62 @@
 .admin-action-bar{border-left-color:var(--admin-primary)}
 .admin-bulk{background:var(--admin-tint);color:var(--admin-primary-dark)}
 .admin-chip:hover{border-color:var(--brand-300,#ffb27a);color:var(--admin-primary-dark);background:var(--admin-tint)}
+
+/* ---------- Merged back-office layout: grouped menu, account block at the bottom ---------- */
+.admin-sidebar{position:sticky;top:0;height:100vh;overflow-y:auto}
+.admin-brand{padding-bottom:18px}
+.admin-nav{gap:2px;margin-top:6px}
+.admin-nav a{padding:10px 12px}
+.admin-nav__label{display:block;margin:14px 12px 4px;color:#a39488;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.admin-sidebar__foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--admin-line)}
+.admin-sidebar__foot .admin-user{padding:6px 10px 10px;border:0}
+.admin-sidebar__links{display:flex;gap:4px;flex-wrap:wrap;padding:0 4px 6px}
+.admin-sidebar__links a{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;color:#6b5f56;font-size:12.5px;text-decoration:none}
+.admin-sidebar__links a:hover{background:var(--admin-tint);color:var(--admin-primary)}
+.admin-logout{margin-top:0}
+.admin-icon-btn{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--admin-line);border-radius:50%;background:#fff;color:#53627a;font-size:16px;text-decoration:none}
+.admin-icon-btn:hover{background:var(--admin-tint);color:var(--admin-primary)}
+.admin-topbar-actions{gap:10px}
+.admin-content>.alert{display:flex;align-items:center;gap:6px}
+@media(max-width:650px){
+  .admin-sidebar{position:relative;height:auto;overflow:visible}
+  .admin-nav__label,.admin-sidebar__links{display:none}
+  .admin-sidebar__foot{margin:0;padding:0;border:0}
+}
+.admin-sidebar{scrollbar-width:thin;scrollbar-color:#e7dbd2 transparent}
+
+/* ---------- Warranty claim (staff): work on the left, context on the right ---------- */
+.claim-staff{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.claim-staff__main,.claim-staff__side{display:grid;gap:16px}
+.claim-staff__side{position:sticky;top:16px}
+.claim-staff .admin-detail-card h3{display:flex;align-items:center;gap:8px}
+.claim-staff .admin-detail-card h3>i{color:var(--admin-primary)}
+.claim-decide{border-left:4px solid var(--admin-primary)}
+.claim-actions{display:flex;flex-wrap:wrap;gap:8px}
+.claim-action{position:relative;margin:0;cursor:pointer}
+.claim-action input{position:absolute;opacity:0;pointer-events:none}
+.claim-action span{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:1.5px solid var(--admin-line);border-radius:10px;background:#fff;font-size:13.5px;font-weight:700;color:#3c4a5e;transition:border-color .15s ease,background-color .15s ease}
+.claim-action span i{color:var(--admin-primary)}
+.claim-action:hover span{border-color:#ffd2b3}
+.claim-action input:checked+span{border-color:var(--admin-primary);background:var(--admin-tint);box-shadow:0 0 0 1px var(--admin-primary) inset}
+.claim-action input:focus-visible+span{outline:2px solid var(--admin-primary);outline-offset:2px}
+.claim-action.is-danger span i{color:#d64545}
+.claim-action.is-danger input:checked+span{border-color:#d64545;background:#fff0f0;box-shadow:0 0 0 1px #d64545 inset}
+.claim-decide__extra{margin-top:14px;padding:12px 14px;border:1px dashed #ffd2b3;border-radius:10px;background:#fffaf6}
+.claim-decide__extra legend{float:none;width:auto;margin:0 0 6px;font-size:13.5px;font-weight:800}
+.claim-decide__extra legend small{font-weight:600;color:var(--admin-muted)}
+.claim-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.claim-media figure{margin:0}
+.claim-media video,.claim-media img{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;background:#111}
+.claim-media img{background:#f5f2ef;object-fit:contain}
+.claim-media figcaption{margin-top:4px;color:var(--admin-muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.claim-facts__text{white-space:pre-line;font-size:13px}
+.claim-timeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--admin-line)}
+.claim-timeline li{position:relative;padding:0 0 12px 10px;font-size:13px}
+.claim-timeline li::before{content:"";position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid #ffb27a}
+.claim-timeline li.is-staff::before{border-color:var(--admin-primary)}
+.claim-timeline__head{display:flex;justify-content:space-between;gap:8px}
+.claim-timeline__head time{flex-shrink:0;color:var(--admin-muted);font-size:11.5px}
+.claim-timeline small{color:var(--admin-muted)}
+.claim-timeline p{margin:3px 0 0;white-space:pre-line;color:#3c4a5e}
+@media(max-width:1100px){.claim-staff{grid-template-columns:1fr}.claim-staff__side{position:static}}
