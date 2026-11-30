@@ -31,6 +31,18 @@ public sealed class CheckoutViewModel
     [Display(Name = "Ghi chú")]
     public string? Note { get; set; }
 
+    /// <summary>Optional map pin (invariant text, see <see cref="Coordinates"/>).</summary>
+    [StringLength(20)]
+    public string? Latitude { get; set; }
+
+    [StringLength(20)]
+    public string? Longitude { get; set; }
+
+    /// <summary>Add these delivery details to the address book after ordering.</summary>
+    public bool SaveAddress { get; set; } = true;
+
+    public IReadOnlyList<AddressViewModel> SavedAddresses { get; set; } = [];
+
     [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
     [Display(Name = "Phương thức thanh toán")]
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CashOnDelivery;

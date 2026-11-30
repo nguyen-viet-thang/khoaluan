@@ -1,0 +1,28 @@
+@model PopPop.Models.MapPickerOptions
+@* Pick an exact delivery spot: click/drag a pin, search an address or use the device location.
+   Map: Leaflet + OpenStreetMap tiles; address search / reverse lookup: OpenStreetMap Nominatim (called from the browser).
+   Writes the coordinates into the hidden inputs and offers the found street address for the address field. *@
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<div class="map-picker" data-lat-input="#@Model.LatitudeInputId" data-lng-input="#@Model.LongitudeInputId" data-address-input="#@Model.AddressInputId">
+    <div class="map-picker__bar">
+        <div class="map-picker__search">
+            <i class="fa fa-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Tìm địa chỉ trên bản đồ, VD: 12 Nguyễn Huệ, Quận 1" aria-label="Tìm địa chỉ trên bản đồ" data-map-search />
+        </div>
+        <button type="button" class="map-picker__btn" data-map-locate title="Dùng vị trí hiện tại"><i class="fa fa-location-arrow" aria-hidden="true"></i><span>Vị trí của tôi</span></button>
+    </div>
+    <ul class="map-picker__results" data-map-results hidden></ul>
+    <div class="map-picker__map" data-map-canvas role="application" aria-label="Bản đồ chọn vị trí giao hàng"></div>
+    <div class="map-picker__status">
+        <span data-map-status><i class="fa fa-hand-pointer-o" aria-hidden="true"></i> Bấm vào bản đồ để ghim vị trí giao hàng (không bắt buộc).</span>
+        <button type="button" class="map-picker__clear" data-map-clear hidden>Bỏ ghim</button>
+    </div>
+    <div class="map-picker__suggest" data-map-suggest hidden>
+        <span><i class="fa fa-map-marker" aria-hidden="true"></i> <span data-map-suggest-text></span></span>
+        <button type="button" data-map-use-address>Dùng địa chỉ này</button>
+    </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="~/js/map-picker.js" asp-append-version="true"></script>

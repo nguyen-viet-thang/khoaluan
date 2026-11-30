@@ -78,6 +78,8 @@ public sealed class OrderManagementDetailsViewModel
     public string RecipientName { get; init; } = string.Empty;
     public string RecipientPhone { get; init; } = string.Empty;
     public string ShippingAddress { get; init; } = string.Empty;
+    public double? ShippingLatitude { get; init; }
+    public double? ShippingLongitude { get; init; }
     public string? Note { get; init; }
     public decimal ShippingFee { get; init; }
     public decimal TotalAmount { get; init; }

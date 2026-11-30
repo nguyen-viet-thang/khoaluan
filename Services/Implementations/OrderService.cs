@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using PopPop.Data.Entities;
 using PopPop.Data.Entities.Enums;
 using PopPop.Models;
@@ -97,6 +97,8 @@ public sealed class OrderService : IOrderService
                 RecipientName = checkout.RecipientName.Trim(),
                 RecipientPhone = PhoneNumberFormatter.Normalize(checkout.RecipientPhone),
                 ShippingAddress = checkout.ShippingAddress.Trim(),
+                ShippingLatitude = Coordinates.Parse(checkout.Latitude, checkout.Longitude).Latitude,
+                ShippingLongitude = Coordinates.Parse(checkout.Latitude, checkout.Longitude).Longitude,
                 Note = string.IsNullOrWhiteSpace(checkout.Note) ? null : checkout.Note.Trim(),
                 CreatedAt = now,
                 UpdatedAt = now
@@ -275,6 +277,8 @@ public sealed class OrderService : IOrderService
             RecipientName = order.RecipientName ?? string.Empty,
             RecipientPhone = order.RecipientPhone ?? string.Empty,
             ShippingAddress = order.ShippingAddress ?? string.Empty,
+            ShippingLatitude = order.ShippingLatitude,
+            ShippingLongitude = order.ShippingLongitude,
             Note = order.Note,
             Items = order.OrderItems.Select(ToLine).ToList(),
             ShippingFee = order.ShippingFee,
@@ -297,6 +301,8 @@ public sealed class OrderService : IOrderService
         checkout.RecipientName = lastOrder.RecipientName ?? string.Empty;
         checkout.RecipientPhone = lastOrder.RecipientPhone ?? string.Empty;
         checkout.ShippingAddress = lastOrder.ShippingAddress ?? string.Empty;
+        checkout.Latitude = Coordinates.Format(lastOrder.ShippingLatitude);
+        checkout.Longitude = Coordinates.Format(lastOrder.ShippingLongitude);
         return true;
     }
 
@@ -454,6 +460,8 @@ public sealed class OrderService : IOrderService
             RecipientName = order.RecipientName ?? string.Empty,
             RecipientPhone = order.RecipientPhone ?? string.Empty,
             ShippingAddress = order.ShippingAddress ?? string.Empty,
+            ShippingLatitude = order.ShippingLatitude,
+            ShippingLongitude = order.ShippingLongitude,
             Note = order.Note,
             ShippingFee = order.ShippingFee,
             TotalAmount = order.TotalAmount,

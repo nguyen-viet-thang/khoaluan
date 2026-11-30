@@ -16,6 +16,8 @@ public sealed class OrderDetailsViewModel
     public required string RecipientName { get; init; }
     public required string RecipientPhone { get; init; }
     public required string ShippingAddress { get; init; }
+    public double? ShippingLatitude { get; init; }
+    public double? ShippingLongitude { get; init; }
     public string? Note { get; init; }
     public IReadOnlyList<OrderLineViewModel> Items { get; init; } = [];
     public decimal ShippingFee { get; init; }

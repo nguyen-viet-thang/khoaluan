@@ -1,4 +1,4 @@
-@page "/login"
+﻿@page "/login"
 @model LoginModel
 
 @{
@@ -10,8 +10,8 @@
     <div class="col-12">
         <section>
             <form id="account" method="post">
-                <h1>@ViewData["Title"]</h1>
-                <hr />
+                <h1>Chào mừng trở lại</h1>
+                <p class="identity-lead">Đăng nhập để theo dõi đơn hàng, bảo hành và nhận tư vấn.</p>
                 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 @if (Model.UnconfirmedEmail is not null)
                 {
@@ -32,35 +32,31 @@
                     </div>
                 }
                 <div class="form-floating mb-3">
-                    <input asp-for="Input.Login" class="form-control" type="text" inputmode="email" autocomplete="username" aria-required="true" placeholder="ban@example.com" />
-                    <label asp-for="Input.Login" class="form-label">Email</label>
+                    <input asp-for="Input.Login" class="form-control" type="email" inputmode="email" autocomplete="username" aria-required="true" placeholder="ban@example.com" />
+                    <label asp-for="Input.Login" class="form-label"><i class="fa fa-envelope-o" aria-hidden="true"></i> Email</label>
                     <span asp-validation-for="Input.Login" class="text-danger"></span>
                 </div>
                 <div class="form-floating mb-3">
                     <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Nhập mật khẩu" />
-                    <label asp-for="Input.Password" class="form-label">Mật khẩu</label>
+                    <label asp-for="Input.Password" class="form-label"><i class="fa fa-lock" aria-hidden="true"></i> Mật khẩu</label>
                     <span asp-validation-for="Input.Password" class="text-danger"></span>
                 </div>
-                <div class="checkbox mb-3">
-                    <label asp-for="Input.RememberMe" class="form-label">
-                        <input class="form-check-input" asp-for="Input.RememberMe" />
-                        Ghi nhớ đăng nhập
-                    </label>
+                <div class="identity-row mb-3">
+                    <div class="checkbox">
+                        <label asp-for="Input.RememberMe" class="form-label">
+                            <input class="form-check-input" asp-for="Input.RememberMe" />
+                            Ghi nhớ đăng nhập
+                        </label>
+                    </div>
+                    <a asp-page="./ForgotPassword">Quên mật khẩu?</a>
                 </div>
                 <div>
                     <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary">Đăng nhập</button>
                 </div>
-                <div class="identity-account-links">
-                    <p>
-                        <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Tạo tài khoản mới.</a>
-                    </p>
-                    <p>
-                        <a asp-page="./ResendEmailConfirmation">Gửi lại email xác thực.</a>
-                    </p>
-                    <p>
-                        <a asp-page="./ForgotPassword">Quên mật khẩu?</a>
-                    </p>
+                <div class="identity-switch">
+                    Chưa có tài khoản? <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl">Tạo tài khoản mới</a>
                 </div>
+                <p class="identity-minor"><a asp-page="./ResendEmailConfirmation">Chưa nhận được email xác thực?</a></p>
             </form>
         </section>
     </div>

@@ -1,4 +1,4 @@
-@page "/admin/login"
+﻿@page "/admin/login"
 @model AdminLoginModel
 
 @{
@@ -15,9 +15,9 @@
                 <hr />
                 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
                 <div class="form-floating mb-3">
-                    <input asp-for="Input.PhoneNumber" class="form-control" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-required="true" placeholder="ten.nhanvien@gmail.com" />
-                    <label asp-for="Input.PhoneNumber" class="form-label">Gmail hoặc số điện thoại</label>
-                    <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+                    <input asp-for="Input.Email" class="form-control" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-required="true" placeholder="ten.nhanvien@gmail.com" />
+                    <label asp-for="Input.Email" class="form-label"><i class="fa fa-envelope-o" aria-hidden="true"></i> Email</label>
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
                 </div>
                 <div class="form-floating mb-3">
                     <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Nhập mật khẩu" />

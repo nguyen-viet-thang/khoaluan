@@ -14,11 +14,11 @@ $rng = New-Object System.Random
 #  20 days : receipt windows closed; Li-Ning racket/bag (90) and shoes (30) still under warranty
 #  120 days: everything expired
 $scenarios = @(
-    @{ User = '0901234501'; DaysAgo = 1;   Lines = @(@(1, 1), @(82, 2), @(24, 1)) },
-    @{ User = '0901234501'; DaysAgo = 5;   Lines = @(@(13, 1), @(23, 1), @(33, 1)) },
-    @{ User = '0901234501'; DaysAgo = 20;  Lines = @(@(18, 1), @(81, 1), @(43, 1), @(72, 2)) },
-    @{ User = '0901234501'; DaysAgo = 120; Lines = @(@(2, 1), @(13, 1)) },
-    @{ User = '0912345602'; DaysAgo = 2;   Lines = @(@(13, 1), @(90, 3)) },
+    @{ User = 'khach01@poppop.test'; DaysAgo = 1;   Lines = @(@(1, 1), @(82, 2), @(24, 1)) },
+    @{ User = 'khach01@poppop.test'; DaysAgo = 5;   Lines = @(@(13, 1), @(23, 1), @(33, 1)) },
+    @{ User = 'khach01@poppop.test'; DaysAgo = 20;  Lines = @(@(18, 1), @(81, 1), @(43, 1), @(72, 2)) },
+    @{ User = 'khach01@poppop.test'; DaysAgo = 120; Lines = @(@(2, 1), @(13, 1)) },
+    @{ User = 'khach02@poppop.test'; DaysAgo = 2;   Lines = @(@(13, 1), @(90, 3)) },
     @{ User = 'ringringbananaphone375@gmail.com'; DaysAgo = 1;  Lines = @(@(1, 1), @(24, 1)) },
     @{ User = 'ringringbananaphone375@gmail.com'; DaysAgo = 20; Lines = @(@(18, 1), @(43, 1)) }
 )

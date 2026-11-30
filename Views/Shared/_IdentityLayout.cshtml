@@ -1,4 +1,11 @@
 ﻿<!doctype html>
+@* Identity pages. Two shapes:
+   - sign-in pages (login, register, password reset…): centred form card;
+   - account management (ViewData["AccountShell"] = true, set by Areas/Identity/Pages/Account/Manage/_Layout):
+     top bar + sidebar menu + content card. *@
+@{
+    var accountShell = ViewData["AccountShell"] is true;
+}
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
@@ -6,24 +13,36 @@
     <link rel="icon" type="image/x-icon" href="~/img/fav.ico">
     <title>@ViewData["Title"] | PôpPôp</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="~/css/font-awesome.min.css">
     <link rel="stylesheet" href="~/css/identity-style.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true">
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-    <main class="identity-main-background">
-        <div class="identity-page">
-            <header class="identity-brand">
-                <a href="/">
-                    <img src="~/img/logo.png" alt="PôpPôp">
-                </a>
-            </header>
-            @RenderBody()
-        </div>
-    </main>
+<body class="@(accountShell ? "identity-account-body" : "identity-auth-body")">
+    @if (accountShell)
+    {
+        @RenderBody()
+    }
+    else
+    {
+        <main class="identity-auth">
+            <section class="identity-auth__main">
+                <div class="identity-auth__top">
+                    <a href="/" class="identity-auth__back"><i class="fa fa-arrow-left" aria-hidden="true"></i> Về cửa hàng</a>
+                </div>
+                <div class="identity-page">
+                    <header class="identity-brand">
+                        <a href="/"><img src="~/img/logo.png" alt="PôpPôp"></a>
+                    </header>
+                    @RenderBody()
+                </div>
+            </section>
+        </main>
+    }
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="~/js/identity.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -65,6 +65,10 @@ public class Order : IBaseEntity<int>
     /// </summary>
     public string? ShippingAddress { get; set; }
 
+    /// <summary>Exact delivery spot picked on the map at checkout (optional).</summary>
+    public double? ShippingLatitude { get; set; }
+    public double? ShippingLongitude { get; set; }
+
     /// <summary>
     /// Created timestamp
     /// </summary>

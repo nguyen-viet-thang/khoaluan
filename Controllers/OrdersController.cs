@@ -20,6 +20,7 @@ public class OrdersController : Controller
     private readonly IWarrantyClaimService _claimService;
     private readonly IVnPayPaymentService _vnPayPaymentService;
     private readonly IOrderMessageService _messageService;
+    private readonly ICustomerAddressService _addressService;
 
     public OrdersController(
         ICartService cartService,
@@ -27,8 +28,10 @@ public class OrdersController : Controller
         UserManager<User> userManager,
         IWarrantyClaimService claimService,
         IVnPayPaymentService vnPayPaymentService,
-        IOrderMessageService messageService)
+        IOrderMessageService messageService,
+        ICustomerAddressService addressService)
     {
+        _addressService = addressService;
         _messageService = messageService;
         _cartService = cartService;
         _orderService = orderService;
@@ -63,8 +66,17 @@ public class OrdersController : Controller
             return RedirectToAction("Index", "Cart");
         }
 
-        // Save the customer retyping: reuse the last delivery details, or fall back to the account profile.
-        if (!await _orderService.PrefillCheckoutFromLastOrderAsync(GetUserId(), model, cancellationToken))
+        // Save the customer retyping: default saved address, else the last delivery details, else the profile.
+        if (model.SavedAddresses.FirstOrDefault(address => address.IsDefault) is { } preferred)
+        {
+            model.RecipientName = preferred.RecipientName;
+            model.RecipientPhone = preferred.PhoneNumber;
+            model.ShippingAddress = preferred.AddressLine;
+            model.Latitude = Coordinates.Format(preferred.Latitude);
+            model.Longitude = Coordinates.Format(preferred.Longitude);
+            model.SaveAddress = false;
+        }
+        else if (!await _orderService.PrefillCheckoutFromLastOrderAsync(GetUserId(), model, cancellationToken))
         {
             var user = await _userManager.GetUserAsync(User);
             model.RecipientName = user?.FullName ?? string.Empty;
@@ -88,6 +100,13 @@ public class OrdersController : Controller
             try
             {
                 var order = await _orderService.PlaceOrderAsync(GetUserId(), model, model.PaymentMethod, cancellationToken);
+                if (model.SaveAddress)
+                {
+                    var (latitude, longitude) = Coordinates.Parse(model.Latitude, model.Longitude);
+                    await _addressService.SaveFromCheckoutAsync(GetUserId(), model.RecipientName, model.RecipientPhone,
+                        model.ShippingAddress, latitude, longitude, cancellationToken);
+                }
+
                 if (model.PaymentMethod == PaymentMethod.VnPay)
                 {
                     return RedirectToAction(nameof(Pay), new { id = order.OrderId });
@@ -319,6 +338,7 @@ public class OrdersController : Controller
         model.ShippingFee = _orderService.CalculateShippingFee(model.Subtotal);
         model.FreeShippingThreshold = _orderService.ShippingPolicy.FreeShippingThreshold;
         model.VnPayAvailable = _vnPayPaymentService.IsConfigured;
+        model.SavedAddresses = await _addressService.GetForUserAsync(GetUserId(), cancellationToken);
         model.VnPayTimeoutMinutes = (int)_vnPayPaymentService.PaymentTimeout.TotalMinutes;
     }
 

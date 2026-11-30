@@ -32,6 +32,7 @@ namespace PopPop.Data
         public DbSet<WarrantyClaimHistory> WarrantyClaimHistory { get; set; } = null!;
         public DbSet<Notification> Notifications { get; set; } = null!;
         public DbSet<OrderMessage> OrderMessages { get; set; } = null!;
+        public DbSet<CustomerAddress> CustomerAddresses { get; set; } = null!;
         public DbSet<SpecAttribute> SpecAttributes { get; set; } = null!;
         public DbSet<SpecOption> SpecOptions { get; set; } = null!;
         public DbSet<ProductSpecValue> ProductSpecValues { get; set; } = null!;
@@ -343,6 +344,16 @@ namespace PopPop.Data
                 entity.HasOne(e => e.Claim).WithMany(e => e.History).HasForeignKey(e => e.ClaimId).OnDelete(DeleteBehavior.Cascade);
             });
 
+            modelBuilder.Entity<CustomerAddress>(entity =>
+            {
+                entity.Property(e => e.Label).IsRequired().HasMaxLength(50);
+                entity.Property(e => e.RecipientName).IsRequired().HasMaxLength(256);
+                entity.Property(e => e.PhoneNumber).IsRequired().HasMaxLength(20);
+                entity.Property(e => e.AddressLine).IsRequired().HasMaxLength(500);
+                entity.HasIndex(e => new { e.UserId, e.IsDefault });
+                entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<OrderMessage>(entity =>
             {
                 entity.Property(e => e.Body).IsRequired().HasMaxLength(1000);
@@ -453,9 +464,13 @@ namespace PopPop.Data
             {
                 Id = "admin-001",
                 ConcurrencyStamp = "5336cfb7-e6b0-46a0-944a-8b862c73bc55",
-                // Sign in at /admin/login with this phone number (password Admin@123, change it before going live).
-                UserName = "0900000000",
-                NormalizedUserName = "0900000000",
+                // Sign in at /admin/login with this email (password Admin@123, change it before going live).
+                // ".test" is a reserved domain; the phone number is contact info only (no phone verification).
+                UserName = "admin@poppop.test",
+                NormalizedUserName = "ADMIN@POPPOP.TEST",
+                Email = "admin@poppop.test",
+                NormalizedEmail = "ADMIN@POPPOP.TEST",
+                EmailConfirmed = true,
                 PhoneNumber = "0900000000",
                 FullName = "Admin PôpPôp",
                 CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),

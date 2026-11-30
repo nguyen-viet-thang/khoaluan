@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PopPop.Data.Entities;
 
@@ -6,7 +6,9 @@ namespace PopPop.Data.Seed;
 
 /// <summary>
 /// Demo accounts for testing and presenting the system: customers and two staff members.
-/// They sign in with their phone number and the password <c>PopPop@123</c>. Values are constants so migrations stay stable.
+/// They sign in with their email (khach01…khach10@poppop.test, nhanvien01/02@poppop.test; ".test" is a reserved
+/// domain, so no real mailbox is involved) and the password <c>PopPop@123</c>. The phone number is contact info only:
+/// the shop has no phone verification. Values are constants so migrations stay stable.
 /// </summary>
 public static class UserSeedData
 {
@@ -44,13 +46,23 @@ public static class UserSeedData
         new("staff-002", "Nguyễn Thị Lan", "0911222302", Utc(2026, 3, 1, 8, 0), StaffRoleId)
     ];
 
+    /// <summary>customer-001 → khach01@poppop.test, staff-002 → nhanvien02@poppop.test.</summary>
+    private static string EmailOf(Demo account)
+    {
+        var number = account.Id[(account.Id.LastIndexOf('-') + 1)..].TrimStart('0').PadLeft(2, '0');
+        return account.RoleId == StaffRoleId ? $"nhanvien{number}@poppop.test" : $"khach{number}@poppop.test";
+    }
+
     public static void Apply(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>().HasData(Accounts.Select((account, index) => new User
         {
             Id = account.Id,
-            UserName = account.Phone,
-            NormalizedUserName = account.Phone,
+            UserName = EmailOf(account),
+            NormalizedUserName = EmailOf(account).ToUpperInvariant(),
+            Email = EmailOf(account),
+            NormalizedEmail = EmailOf(account).ToUpperInvariant(),
+            EmailConfirmed = true,
             PasswordHash = DemoPasswordHash,
             SecurityStamp = $"DEMO-SECURITY-STAMP-{index + 1:000}",
             ConcurrencyStamp = $"demo-concurrency-{index + 1:000}",

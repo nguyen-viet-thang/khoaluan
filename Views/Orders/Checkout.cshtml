@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Xác nhận đặt hàng";
+    var mapOptions = new PopPop.Models.MapPickerOptions("Latitude", "Longitude", "ShippingAddress");
 }
 
 <section class="banner-area organic-breadcrumb">
@@ -27,6 +28,33 @@
                     <div class="col-lg-8">
                         <h3>Thông tin nhận hàng</h3>
                         <div asp-validation-summary="ModelOnly" class="col-md-12 text-danger"></div>
+                        @if (Model.SavedAddresses.Count > 0)
+                        {
+                            <div class="checkout-addresses" role="radiogroup" aria-label="Chọn địa chỉ đã lưu">
+                                @foreach (var address in Model.SavedAddresses)
+                                {
+                                    var selected = address.AddressLine == Model.ShippingAddress && address.PhoneNumber == PopPop.Services.Implementations.PhoneNumberFormatter.Normalize(Model.RecipientPhone);
+                                    <label class="checkout-address">
+                                        <input type="radio" name="savedAddress" value="@address.Id" checked="@selected"
+                                               data-name="@address.RecipientName" data-phone="@address.PhoneNumber" data-line="@address.AddressLine"
+                                               data-lat="@PopPop.Models.Coordinates.Format(address.Latitude)" data-lng="@PopPop.Models.Coordinates.Format(address.Longitude)" />
+                                        <span class="checkout-address__body">
+                                            <strong><i class="fa fa-home" aria-hidden="true"></i> @address.Label @if (address.IsDefault) { <em>Mặc định</em> }</strong>
+                                            <small>@address.RecipientName · @address.PhoneNumber</small>
+                                            <small>@address.AddressLine</small>
+                                            @if (address.HasLocation) { <small class="checkout-address__pin"><i class="fa fa-map-marker" aria-hidden="true"></i> Đã ghim bản đồ</small> }
+                                        </span>
+                                    </label>
+                                }
+                                <label class="checkout-address checkout-address--new">
+                                    <input type="radio" name="savedAddress" value="" />
+                                    <span class="checkout-address__body"><strong><i class="fa fa-plus" aria-hidden="true"></i> Địa chỉ khác</strong><small>Nhập địa chỉ mới</small></span>
+                                </label>
+                            </div>
+                            <a asp-area="Identity" asp-page="/Account/Manage/Addresses" class="checkout-addresses__manage"><i class="fa fa-address-book-o" aria-hidden="true"></i> Quản lý sổ địa chỉ</a>
+                        }
+                        <input type="hidden" asp-for="Latitude" />
+                        <input type="hidden" asp-for="Longitude" />
                         <div class="row contact_form">
                             <div class="col-md-12 form-group">
                                 <label asp-for="RecipientName" class="sr-only"></label>
@@ -42,6 +70,15 @@
                                 <label asp-for="ShippingAddress" class="sr-only"></label>
                                 <input asp-for="ShippingAddress" class="form-control" placeholder="Địa chỉ giao hàng (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành) *" autocomplete="street-address" />
                                 <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <details class="checkout-map" open="@(!string.IsNullOrEmpty(Model.Latitude))">
+                                    <summary><i class="fa fa-map-marker" aria-hidden="true"></i> Ghim vị trí trên bản đồ <small>(không bắt buộc, giúp shipper tìm đúng nhà)</small></summary>
+                                    <partial name="_MapPicker" model="mapOptions" />
+                                </details>
+                            </div>
+                            <div class="col-md-12 form-group checkout-save" id="checkout-save" hidden="@(!Model.SaveAddress)">
+                                <label class="mb-0"><input asp-for="SaveAddress" /> Lưu địa chỉ này vào sổ địa chỉ</label>
                             </div>
                             <div class="col-md-12 form-group">
                                 <label asp-for="Note" class="sr-only"></label>
@@ -139,6 +176,41 @@
             }
             form.addEventListener('change', syncLabel);
             syncLabel();
+            // Saved addresses fill the delivery fields (and the map pin) in one click.
+            const fields = {
+                name: document.getElementById('RecipientName'),
+                phone: document.getElementById('RecipientPhone'),
+                line: document.getElementById('ShippingAddress'),
+                lat: document.getElementById('Latitude'),
+                lng: document.getElementById('Longitude')
+            };
+            const saveBox = document.getElementById('checkout-save');
+            const saveInput = document.getElementById('SaveAddress');
+            const picker = document.querySelector('.checkout-map .map-picker');
+            form.querySelectorAll('input[name="savedAddress"]').forEach(radio => radio.addEventListener('change', () => {
+                const data = radio.dataset;
+                const isNew = !radio.value;
+                fields.name.value = isNew ? fields.name.value : data.name;
+                fields.phone.value = isNew ? fields.phone.value : data.phone;
+                fields.line.value = isNew ? '' : data.line;
+                fields.lat.value = isNew ? '' : (data.lat || '');
+                fields.lng.value = isNew ? '' : (data.lng || '');
+                saveBox.hidden = !isNew;
+                saveInput.checked = isNew;
+                const lat = parseFloat(fields.lat.value), lng = parseFloat(fields.lng.value);
+                picker?.dispatchEvent(new CustomEvent('map-picker:set', { detail: Number.isNaN(lat) ? {} : { lat, lng } }));
+                if (isNew) fields.line.focus();
+            }));
+            // Typing a different address than the selected saved one means "another address".
+            fields.line.addEventListener('input', () => {
+                const checked = form.querySelector('input[name="savedAddress"]:checked');
+                if (checked && checked.value && fields.line.value !== checked.dataset.line) {
+                    form.querySelector('input[name="savedAddress"][value=""]').checked = true;
+                    saveBox.hidden = false;
+                    saveInput.checked = true;
+                }
+            });
+
             // One click = one order: block double submits while the request is in flight.
             form.addEventListener('submit', function () {
                 if (window.jQuery && jQuery(form).valid && !jQuery(form).valid()) return;

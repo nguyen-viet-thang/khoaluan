@@ -108,6 +108,10 @@
             <span class="admin-actions justify-content-end text-end">
                 <strong>@Model.ShippingAddress</strong>
                 <button type="button" class="btn btn-sm btn-light" data-copy="@Model.RecipientName - @Model.RecipientPhone - @Model.ShippingAddress" title="Sao chép thông tin giao hàng"><i class="fa fa-copy"></i></button>
+                @if (Model.ShippingLatitude is { } lat && Model.ShippingLongitude is { } lng)
+                {
+                    <a class="btn btn-sm btn-outline-primary" href="@PopPop.Models.MapLinks.Google(lat, lng)" target="_blank" rel="noopener" title="Khách đã ghim vị trí giao hàng"><i class="fa fa-map-marker"></i>Bản đồ</a>
+                }
             </span>
         </div>
         <div class="admin-detail-row"><span>Ghi chú</span><span style="white-space:pre-line;text-align:right">@(string.IsNullOrWhiteSpace(Model.Note) ? "Không có" : Model.Note)</span></div>

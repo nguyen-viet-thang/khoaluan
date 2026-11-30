@@ -77,7 +77,12 @@
                 }
                 <p><strong>Người nhận:</strong> @Model.RecipientName</p>
                 <p><strong>Số điện thoại:</strong> @Model.RecipientPhone</p>
-                <p><strong>Địa chỉ:</strong> @Model.ShippingAddress</p>
+                <p><strong>Địa chỉ:</strong> @Model.ShippingAddress
+                    @if (Model.ShippingLatitude is { } lat && Model.ShippingLongitude is { } lng)
+                    {
+                        <a href="@PopPop.Models.MapLinks.Google(lat, lng)" target="_blank" rel="noopener" class="ml-1"><i class="fa fa-map-marker" aria-hidden="true"></i> Xem bản đồ</a>
+                    }
+                </p>
                 @if (!string.IsNullOrWhiteSpace(Model.Note))
                 {
                     <p><strong>Ghi chú:</strong> @Model.Note</p>

@@ -1,0 +1,129 @@
+﻿@page
+@model AddressesModel
+@using PopPop.Models
+@{
+    ViewData["Title"] = "Sổ địa chỉ";
+    ViewData["ActivePage"] = ManageNavPages.Addresses;
+    var mapOptions = new MapPickerOptions("Input_Latitude", "Input_Longitude", "Input_AddressLine");
+}
+
+<div class="account-head">
+    <div>
+        <h3>@ViewData["Title"]</h3>
+        <p>Lưu sẵn địa chỉ để đặt hàng nhanh hơn. Ghim vị trí trên bản đồ giúp shipper tìm đúng chỗ.</p>
+    </div>
+    @if (!Model.Editing && Model.CanAdd)
+    {
+        <a asp-page="./Addresses" asp-route-add="true" class="btn btn-primary"><i class="fa fa-plus" aria-hidden="true"></i> Thêm địa chỉ</a>
+    }
+</div>
+<partial name="_StatusMessage" for="StatusMessage" />
+
+@if (Model.Editing)
+{
+    <form method="post" asp-page-handler="Save" class="address-form" id="address-form">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <input type="hidden" asp-for="Input.Id" />
+        <input type="hidden" asp-for="Input.Latitude" />
+        <input type="hidden" asp-for="Input.Longitude" />
+        <h4><i class="fa fa-map-marker" aria-hidden="true"></i> @(Model.Input.Id.HasValue ? "Sửa địa chỉ" : "Địa chỉ mới")</h4>
+
+        <div class="address-form__labels" role="group" aria-label="Gợi ý tên">
+            @foreach (var suggestion in new[] { "Nhà riêng", "Công ty", "Nhà người thân" })
+            {
+                <button type="button" class="address-chip" data-fill-label="@suggestion">@suggestion</button>
+            }
+        </div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="Input.Label" class="form-label"></label>
+                <input asp-for="Input.Label" class="form-control" maxlength="50" />
+                <span asp-validation-for="Input.Label" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.RecipientName" class="form-label"></label>
+                <input asp-for="Input.RecipientName" class="form-control" autocomplete="name" />
+                <span asp-validation-for="Input.RecipientName" class="text-danger"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Input.PhoneNumber" class="form-label"></label>
+                <input asp-for="Input.PhoneNumber" class="form-control" type="tel" inputmode="tel" autocomplete="tel" />
+                <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Input.AddressLine" class="form-label"></label>
+                <textarea asp-for="Input.AddressLine" class="form-control" rows="2" autocomplete="street-address"
+                          placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố"></textarea>
+                <span asp-validation-for="Input.AddressLine" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <label class="form-label">Vị trí trên bản đồ <small class="text-muted">(không bắt buộc)</small></label>
+                <partial name="_MapPicker" model="mapOptions" />
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input asp-for="Input.IsDefault" class="form-check-input" />
+                    <label asp-for="Input.IsDefault" class="form-check-label"></label>
+                </div>
+            </div>
+        </div>
+        <div class="address-form__actions">
+            <button type="submit" class="btn btn-primary"><i class="fa fa-check" aria-hidden="true"></i> Lưu địa chỉ</button>
+            @if (Model.Addresses.Count > 0)
+            {
+                <a asp-page="./Addresses" class="btn btn-outline-secondary">Hủy</a>
+            }
+        </div>
+    </form>
+}
+
+@if (Model.Addresses.Count > 0)
+{
+    <ul class="address-list">
+        @foreach (var address in Model.Addresses)
+        {
+            <li class="address-card @(address.IsDefault ? "is-default" : string.Empty)">
+                <div class="address-card__head">
+                    <strong><i class="fa @(address.Label.Contains("Công ty", StringComparison.OrdinalIgnoreCase) ? "fa-building" : "fa-home")" aria-hidden="true"></i> @address.Label</strong>
+                    @if (address.IsDefault)
+                    {
+                        <span class="address-card__badge">Mặc định</span>
+                    }
+                </div>
+                <p class="address-card__who">@address.RecipientName · @address.PhoneNumber</p>
+                <p class="address-card__line">@address.AddressLine</p>
+                <div class="address-card__actions">
+                    @if (address.HasLocation)
+                    {
+                        <a href="@MapLinks.Google(address.Latitude!.Value, address.Longitude!.Value)" target="_blank" rel="noopener"><i class="fa fa-map-o" aria-hidden="true"></i> Xem bản đồ</a>
+                    }
+                    else
+                    {
+                        <span class="text-muted"><i class="fa fa-map-o" aria-hidden="true"></i> Chưa ghim vị trí</span>
+                    }
+                    <a asp-page="./Addresses" asp-route-edit="@address.Id"><i class="fa fa-pencil" aria-hidden="true"></i> Sửa</a>
+                    @if (!address.IsDefault)
+                    {
+                        <form method="post" asp-page-handler="Default" asp-route-id="@address.Id">
+                            <button type="submit" class="btn btn-link p-0"><i class="fa fa-star-o" aria-hidden="true"></i> Đặt mặc định</button>
+                        </form>
+                    }
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@address.Id" onsubmit="return confirm('Xóa địa chỉ &quot;@address.Label&quot;?');">
+                        <button type="submit" class="btn btn-link p-0 text-danger"><i class="fa fa-trash-o" aria-hidden="true"></i> Xóa</button>
+                    </form>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('[data-fill-label]').forEach(button => button.addEventListener('click', () => {
+            const input = document.getElementById('Input_Label');
+            input.value = button.dataset.fillLabel;
+            input.focus();
+        }));
+    </script>
+}

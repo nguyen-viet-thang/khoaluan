@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,7 +16,7 @@ namespace PopPop.Areas.Identity.Pages.Account;
 [AllowAnonymous]
 public class LoginModel : PageModel
 {
-    private const string InvalidLoginMessage = "Email/số điện thoại hoặc mật khẩu không chính xác.";
+    private const string InvalidLoginMessage = "Email hoặc mật khẩu không chính xác.";
 
     private readonly SignInManager<User> _signInManager;
     private readonly UserManager<User> _userManager;
@@ -87,7 +87,7 @@ public class LoginModel : PageModel
         var userName = ToUserName(Input.Login);
         if (userName is null)
         {
-            ModelState.AddModelError("Input.Login", "Vui lòng nhập email hợp lệ (hoặc số điện thoại nếu tài khoản cũ đăng ký bằng số điện thoại).");
+            ModelState.AddModelError("Input.Login", "Vui lòng nhập email hợp lệ.");
             return Page();
         }
 
@@ -133,18 +133,15 @@ public class LoginModel : PageModel
         return Page();
     }
 
-    /// <summary>Email → lower-cased email; otherwise a normalised phone number (older accounts); null when neither.</summary>
+    /// <summary>
+    /// Accounts sign in with their (verified) email only; the phone number is contact info, since the shop has no
+    /// phone verification.
+    /// </summary>
     private static string? ToUserName(string login)
     {
         var value = login.Trim();
-        if (value.Contains('@'))
-        {
-            return System.Text.RegularExpressions.Regex.IsMatch(value, EmailConfirmationLink.EmailAddressPattern)
-                ? EmailConfirmationLink.Normalize(value)
-                : null;
-        }
-
-        var phone = PhoneNumberFormatter.Normalize(value);
-        return PhoneNumberFormatter.IsValid(phone) ? phone : null;
+        return System.Text.RegularExpressions.Regex.IsMatch(value, EmailConfirmationLink.EmailAddressPattern)
+            ? EmailConfirmationLink.Normalize(value)
+            : null;
     }
 }
