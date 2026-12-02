@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using PopPop.Data;
 using PopPop.Data.Entities;
 using PopPop.Data.Entities.Enums;
+using PopPop.Models;
 using PopPop.Repositories.Interfaces;
 
 namespace PopPop.Repositories.Implementations;
@@ -15,16 +16,16 @@ public sealed class WarrantyClaimRepository : Repository<WarrantyClaim, int>, IW
     {
     }
 
-    public async Task<Order?> GetOrderForClaimAsync(int orderId, string userId, CancellationToken cancellationToken = default)
+    public async Task<Order?> GetOrderForClaimAsync(int orderId, OrderRequester requester, CancellationToken cancellationToken = default)
     {
-        return await OrdersWithClaimDetails()
-            .FirstOrDefaultAsync(order => order.Id == orderId && order.UserId == userId, cancellationToken);
+        return await OwnedBy(OrdersWithClaimDetails(), requester)
+            .FirstOrDefaultAsync(order => order.Id == orderId, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Order>> GetDeliveredOrdersForClaimAsync(string userId, string? search, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Order>> GetDeliveredOrdersForClaimAsync(OrderRequester requester, string? search, CancellationToken cancellationToken = default)
     {
-        var query = OrdersWithClaimDetails()
-            .Where(order => order.UserId == userId && order.Status == OrderStatus.Completed);
+        var query = OwnedBy(OrdersWithClaimDetails(), requester)
+            .Where(order => order.Status == OrderStatus.Completed);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -33,15 +34,24 @@ public sealed class WarrantyClaimRepository : Repository<WarrantyClaim, int>, IW
                 || order.OrderItems.Any(item => item.ProductName.Contains(term) || item.SKU.Contains(term)));
         }
 
-        // Delivery time = PaidAt for COD orders (fallback UpdatedAt), same as the claim deadlines.
+        // Most recently delivered first (same delivery time as the claim deadlines).
         return await query
-            .OrderByDescending(order => order.PaidAt ?? order.UpdatedAt)
+            .OrderByDescending(order => order.DeliveredAt ?? order.UpdatedAt)
             .ToListAsync(cancellationToken);
     }
 
-    public Task<int> CountUndeliveredOrdersAsync(string userId, CancellationToken cancellationToken = default) =>
-        Context.Orders.CountAsync(order => order.UserId == userId
-            && order.Status != OrderStatus.Completed && order.Status != OrderStatus.Cancelled, cancellationToken);
+    public Task<int> CountUndeliveredOrdersAsync(OrderRequester requester, CancellationToken cancellationToken = default) =>
+        OwnedBy(Context.Orders, requester).CountAsync(order =>
+            order.Status != OrderStatus.Completed && order.Status != OrderStatus.Cancelled, cancellationToken);
+
+    /// <summary>Orders of the signed-in account plus the guest orders granted to this browser (same rule as <see cref="OrderRequester.Owns(Order)"/>).</summary>
+    private static IQueryable<Order> OwnedBy(IQueryable<Order> orders, OrderRequester requester)
+    {
+        var userId = requester.UserId;
+        var guestOrderIds = requester.GuestOrderIds.ToList();
+        return orders.Where(order => (userId != null && order.UserId == userId)
+            || (order.UserId == null && guestOrderIds.Contains(order.Id)));
+    }
 
     private IQueryable<Order> OrdersWithClaimDetails()
     {
@@ -101,13 +111,16 @@ public sealed class WarrantyClaimRepository : Repository<WarrantyClaim, int>, IW
         return rows.GroupBy(row => row.OrderItemId).ToDictionary(group => group.Key, group => group.First().Code);
     }
 
-    public async Task<IReadOnlyList<WarrantyClaim>> GetForUserAsync(string userId, int? orderId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<WarrantyClaim>> GetForRequesterAsync(OrderRequester requester, int? orderId, CancellationToken cancellationToken = default)
     {
+        var userId = requester.UserId;
+        var guestOrderIds = requester.GuestOrderIds.ToList();
         return await DbSet.AsNoTracking()
             .Include(claim => claim.OrderItem)
             .Include(claim => claim.DefectType)
             .Include(claim => claim.Order)
-            .Where(claim => claim.UserId == userId && (!orderId.HasValue || claim.OrderId == orderId.Value))
+            .Where(claim => ((userId != null && claim.UserId == userId) || (claim.UserId == null && guestOrderIds.Contains(claim.OrderId)))
+                && (!orderId.HasValue || claim.OrderId == orderId.Value))
             .OrderByDescending(claim => claim.CreatedAt)
             .ToListAsync(cancellationToken);
     }
@@ -166,6 +179,18 @@ public sealed class WarrantyClaimRepository : Repository<WarrantyClaim, int>, IW
 
     public Task<int> CountOpenAsync(CancellationToken cancellationToken = default) =>
         DbSet.CountAsync(claim => !ClosedStatuses.Contains(claim.Status), cancellationToken);
+
+    public async Task<IReadOnlyList<WarrantyClaim>> GetWaitingOnCustomerAsync(CancellationToken cancellationToken = default)
+    {
+        return await DbSet
+            .AsSplitQuery()
+            .Include(claim => claim.OrderItem)
+            .Include(claim => claim.History)
+            .Where(claim => claim.Status == ClaimStatus.NeedMoreInfo
+                || (claim.Status == ClaimStatus.Approved && claim.ReturnShippedAt == null)
+                || claim.Status == ClaimStatus.ReturningToCustomer)
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<WarrantyClaim?> GetDetailsAsync(int claimId, CancellationToken cancellationToken = default)
     {

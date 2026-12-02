@@ -45,8 +45,8 @@ foreach ($s in $scenarios) {
 SELECT @u = Id, @name = ISNULL(FullName, UserName), @phone = ISNULL(PhoneNumber, '0901234567') FROM AspNetUsers WHERE UserName = N'$($s.User)';
 IF @u IS NULL PRINT N'Bỏ qua: không có tài khoản $($s.User)'
 ELSE BEGIN
-  INSERT INTO Orders (UserId, OrderCode, Status, TotalAmount, ShippingFee, Note, RecipientName, RecipientPhone, ShippingAddress, CreatedAt, UpdatedAt, PaidAt, PaymentMethod, PaymentStatus)
-  VALUES (@u, '$code', 5, 0, 0, N'$tag', @name, @phone, N'$address', '$c', '$d', '$d', 1, 3);
+  INSERT INTO Orders (UserId, OrderCode, Status, TotalAmount, ShippingFee, Note, RecipientName, RecipientPhone, ShippingAddress, CreatedAt, UpdatedAt, PaidAt, DeliveredAt, PaymentMethod, PaymentStatus)
+  VALUES (@u, '$code', 5, 0, 0, N'$tag', @name, @phone, N'$address', '$c', '$d', '$d', '$d', 1, 3);
   SET @o = SCOPE_IDENTITY();
 "@)
     foreach ($line in $s.Lines) {

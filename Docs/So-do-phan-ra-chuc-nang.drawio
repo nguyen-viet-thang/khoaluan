@@ -100,7 +100,7 @@
       </root>
     </mxGraphModel>
   </diagram>  <diagram id="p4" name="4. Đặt hàng và theo dõi đơn hàng">
-    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="408" math="0" shadow="0">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="720" pageHeight="478" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -113,6 +113,8 @@
         <mxCell id="p4-c3-e" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=0.0469;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-p" target="p4-c3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="50" y="290" /></Array></mxGeometry></mxCell>
         <mxCell id="p4-c4" value="4.4. Hủy đơn hàng" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=20;align=left;spacingLeft=12;spacingRight=8;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="90" y="332" width="610" height="56" as="geometry" /></mxCell>
         <mxCell id="p4-c4-e" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=0.0469;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-p" target="p4-c4"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="50" y="360" /></Array></mxGeometry></mxCell>
+        <mxCell id="p4-c5" value="4.5. Thanh toán trực tuyến qua VNPAY" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=20;align=left;spacingLeft=12;spacingRight=8;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="90" y="402" width="610" height="56" as="geometry" /></mxCell>
+        <mxCell id="p4-c5-e" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=0.0469;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-p" target="p4-c5"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="50" y="430" /></Array></mxGeometry></mxCell>
       </root>
     </mxGraphModel>
   </diagram>  <diagram id="p5" name="5. Xử lý đơn hàng">

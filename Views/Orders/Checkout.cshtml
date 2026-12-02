@@ -27,6 +27,15 @@
                 <div class="row">
                     <div class="col-lg-8">
                         <h3>Thông tin nhận hàng</h3>
+                        @if (Model.IsGuest)
+                        {
+                            <div class="alert alert-info checkout-guest">
+                                <i class="fa fa-user-circle-o" aria-hidden="true"></i>
+                                Bạn đang đặt hàng <strong>không cần tài khoản</strong>. Đã có tài khoản?
+                                <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Checkout", "Orders")">Đăng nhập</a>
+                                để dùng sổ địa chỉ, nhắn tin với cửa hàng và theo dõi mọi đơn ở một nơi (giỏ hàng được giữ nguyên).
+                            </div>
+                        }
                         <div asp-validation-summary="ModelOnly" class="col-md-12 text-danger"></div>
                         @if (Model.SavedAddresses.Count > 0)
                         {
@@ -66,6 +75,15 @@
                                 <input asp-for="RecipientPhone" class="form-control" placeholder="Số điện thoại *" inputmode="tel" autocomplete="tel" />
                                 <span asp-validation-for="RecipientPhone" class="text-danger"></span>
                             </div>
+                            @if (Model.IsGuest)
+                            {
+                                <div class="col-md-12 form-group">
+                                    <label asp-for="CustomerEmail" class="sr-only"></label>
+                                    <input asp-for="CustomerEmail" class="form-control" placeholder="Email nhận xác nhận đơn hàng *" type="email" autocomplete="email" required />
+                                    <small class="form-text text-muted">Đơn thanh toán khi nhận hàng cần bấm xác nhận trong email này. Email cũng dùng để tra cứu đơn.</small>
+                                    <span asp-validation-for="CustomerEmail" class="text-danger"></span>
+                                </div>
+                            }
                             <div class="col-md-12 form-group">
                                 <label asp-for="ShippingAddress" class="sr-only"></label>
                                 <input asp-for="ShippingAddress" class="form-control" placeholder="Địa chỉ giao hàng (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành) *" autocomplete="street-address" />
@@ -77,9 +95,12 @@
                                     <partial name="_MapPicker" model="mapOptions" />
                                 </details>
                             </div>
-                            <div class="col-md-12 form-group checkout-save" id="checkout-save" hidden="@(!Model.SaveAddress)">
-                                <label class="mb-0"><input asp-for="SaveAddress" /> Lưu địa chỉ này vào sổ địa chỉ</label>
-                            </div>
+                            @if (!Model.IsGuest)
+                            {
+                                <div class="col-md-12 form-group checkout-save" id="checkout-save" hidden="@(!Model.SaveAddress)">
+                                    <label class="mb-0"><input asp-for="SaveAddress" /> Lưu địa chỉ này vào sổ địa chỉ</label>
+                                </div>
+                            }
                             <div class="col-md-12 form-group">
                                 <label asp-for="Note" class="sr-only"></label>
                                 <textarea asp-for="Note" class="form-control" rows="3" placeholder="Ghi chú đơn hàng"></textarea>
@@ -132,6 +153,10 @@
                                         <span class="checkout-pay__body">
                                             <strong><i class="fa fa-money" aria-hidden="true"></i> Thanh toán khi nhận hàng (COD)</strong>
                                             <small>Trả tiền mặt cho nhân viên giao hàng sau khi kiểm tra đủ sản phẩm.</small>
+                                            @if (Model.IsGuest)
+                                            {
+                                                <small class="text-primary">Bạn cần bấm xác nhận trong email trong @Model.VnPayTimeoutMinutes phút, quá hạn đơn tự hủy.</small>
+                                            }
                                         </span>
                                     </label>
                                     <label class="checkout-pay__option @(Model.VnPayAvailable ? string.Empty : "is-disabled")">

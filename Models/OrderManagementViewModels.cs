@@ -24,6 +24,14 @@ public sealed class OrderManagementRowViewModel
     /// <summary>VNPAY order the customer has not paid yet: the shop must wait before processing it.</summary>
     public bool AwaitingOnlinePayment { get; init; }
 
+    /// <summary>Guest COD order not confirmed from the order email yet: staff cannot process it.</summary>
+    public bool AwaitingEmailConfirmation { get; init; }
+
+    /// <summary>Waiting for the customer (payment or email confirmation) before the shop can process it.</summary>
+    public bool AwaitingCustomer => AwaitingOnlinePayment || AwaitingEmailConfirmation;
+
+    public bool IsGuestOrder { get; init; }
+
     /// <summary>Customer messages staff have not read yet.</summary>
     public int UnreadMessages { get; set; }
 }
@@ -73,6 +81,7 @@ public sealed class OrderManagementDetailsViewModel
     public PaymentMethod PaymentMethod { get; init; }
     public PaymentStatus PaymentStatus { get; init; }
     public DateTime? PaidAt { get; init; }
+    public DateTime? DeliveredAt { get; init; }
     public DateTime? RefundedAt { get; init; }
     public string? RefundReference { get; init; }
     public DateTime CreatedAt { get; init; }
@@ -93,6 +102,12 @@ public sealed class OrderManagementDetailsViewModel
     /// <summary>VNPAY order still unpaid: deadline (UTC) after which it is cancelled automatically.</summary>
     public DateTime? PaymentDeadline { get; init; }
     public bool AwaitingOnlinePayment => PaymentDeadline.HasValue;
+
+    public bool AwaitingEmailConfirmation { get; init; }
+    public bool AwaitingCustomer => AwaitingOnlinePayment || AwaitingEmailConfirmation;
+    public bool IsGuestOrder { get; init; }
+    /// <summary>Contact email: the guest's, or the account email.</summary>
+    public string? CustomerEmail { get; init; }
 
     /// <summary>Support thread with the customer (set by the controller).</summary>
     public OrderChatViewModel? Chat { get; set; }

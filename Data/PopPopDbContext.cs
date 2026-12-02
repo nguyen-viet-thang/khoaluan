@@ -163,8 +163,9 @@ namespace PopPop.Data
             modelBuilder.Entity<Cart>(entity =>
             {
                 entity.HasKey(e => e.Id);
-                entity.Property(e => e.UserId)
-                    .IsRequired();
+                // Exactly one owner: an account (UserId) or a guest browser (GuestToken).
+                entity.Property(e => e.GuestToken).HasMaxLength(64);
+                entity.ToTable(table => table.HasCheckConstraint("CK_Carts_Owner", "([UserId] IS NOT NULL AND [GuestToken] IS NULL) OR ([UserId] IS NULL AND [GuestToken] IS NOT NULL)"));
 
                 entity.HasOne(e => e.User)
                     .WithMany()
@@ -172,7 +173,12 @@ namespace PopPop.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(e => e.UserId)
-                    .IsUnique();
+                    .IsUnique()
+                    .HasFilter("[UserId] IS NOT NULL");
+
+                entity.HasIndex(e => e.GuestToken)
+                    .IsUnique()
+                    .HasFilter("[GuestToken] IS NOT NULL");
             });
 
             #endregion
@@ -205,8 +211,12 @@ namespace PopPop.Data
             modelBuilder.Entity<Order>(entity =>
             {
                 entity.HasKey(e => e.Id);
-                entity.Property(e => e.UserId)
-                    .IsRequired();
+                entity.Property(e => e.CustomerEmail)
+                    .HasMaxLength(256);
+                entity.HasIndex(e => e.CustomerEmail);
+                entity.Ignore(e => e.AwaitingEmailConfirmation);
+                // An order belongs to an account or, for a guest, carries the contact email.
+                entity.ToTable(table => table.HasCheckConstraint("CK_Orders_Customer", "[UserId] IS NOT NULL OR [CustomerEmail] IS NOT NULL"));
                 entity.Property(e => e.OrderCode)
                     .IsRequired()
                     .HasMaxLength(50);

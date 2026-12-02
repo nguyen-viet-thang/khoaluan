@@ -66,10 +66,11 @@ $groups = @(
     @{ No = 4; Name = 'Quản lý đơn hàng'
         Boxes = 'KH:L:Khách hàng'
         Rows = @(
-            'CN20|Đặt hàng|KH|Thông tin giao hàng|Mã đơn hàng, kết quả đặt hàng|GH:rw:Đọc và làm trống giỏ;DH:w:Lưu đơn hàng mới;SP:rw:Kiểm tra, trừ tồn kho;TB:w:Báo đơn mới cho nhân viên'
+            'CN20|Đặt hàng|KH|Thông tin giao hàng, phương thức thanh toán|Mã đơn hàng, kết quả đặt hàng|GH:rw:Đọc và làm trống giỏ;DH:w:Lưu đơn hàng mới;SP:rw:Kiểm tra, trừ tồn kho;TB:w:Báo đơn mới cho nhân viên'
             'CN21|Xem lịch sử đơn hàng|KH|Yêu cầu xem lịch sử|Danh sách đơn hàng|DH:r:Đọc đơn hàng của khách'
             'CN22|Xem chi tiết đơn hàng (khách)|KH|Đơn hàng được chọn|Chi tiết, trạng thái đơn hàng|DH:r:Đọc chi tiết đơn hàng'
             'CN23|Hủy đơn hàng (khách)|KH|Yêu cầu hủy đơn|Kết quả hủy đơn|DH:rw:Chuyển trạng thái đã hủy;SP:rw:Hoàn lại tồn kho;TB:w:Báo đơn bị hủy'
+            'CN70|Thanh toán trực tuyến qua VNPAY|KH|Yêu cầu thanh toán đơn hàng|Kết quả thanh toán|DH:rw:Đọc số tiền, ghi nhận đã thanh toán'
         ) }
     @{ No = 5; Name = 'Xử lý đơn hàng'
         Boxes = 'NQ:L:Nhân viên / Quản trị viên'

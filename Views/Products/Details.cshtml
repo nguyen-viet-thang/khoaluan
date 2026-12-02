@@ -115,15 +115,9 @@
                                    value="1" min="1" required disabled="@(!Model.HasAvailableVariants)" />
                         </div>
 
-                        @if (Model.HasAvailableVariants && User.Identity?.IsAuthenticated == true)
+                        @if (Model.HasAvailableVariants)
                         {
                             <button type="submit" class="primary-btn"><i class="fa fa-shopping-bag" aria-hidden="true"></i> Thêm vào giỏ hàng</button>
-                        }
-                        else if (Model.HasAvailableVariants)
-                        {
-                            <a asp-area="Identity" asp-page="/Account/Login"
-                               asp-route-returnUrl="@Url.Action("Details", "Products", new { id = Model.Id })"
-                               class="primary-btn"><i class="fa fa-sign-in" aria-hidden="true"></i> Đăng nhập để mua</a>
                         }
                         else
                         {

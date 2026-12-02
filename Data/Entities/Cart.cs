@@ -8,9 +8,14 @@ public class Cart : IBaseEntity<int>
     public int Id { get; set; }
 
     /// <summary>
-    /// User ID (Foreign Key)
+    /// Owner account (Foreign Key); null for a guest cart.
     /// </summary>
-    public required string UserId { get; set; }
+    public string? UserId { get; set; }
+
+    /// <summary>
+    /// Random token kept in the guest's "pp_cart" cookie; null for an account cart. Merged into the account cart on sign-in.
+    /// </summary>
+    public string? GuestToken { get; set; }
 
     /// <summary>
     /// Created timestamp

@@ -17,6 +17,10 @@ public sealed class OrderService : IOrderService
     private readonly IReportRepository _reportRepository;
     private readonly INotificationService _notificationService;
     private readonly TimeSpan _onlinePaymentTimeout;
+    private readonly ICustomerMailer _mailer;
+
+    /// <summary>Unconfirmed guest COD orders allowed per email / phone number at the same time.</summary>
+    private const int MaxUnconfirmedGuestOrders = 3;
 
     /// <summary>Extra time after the payment deadline before an unpaid order is cancelled, for late VNPAY IPN calls.</summary>
     private static readonly TimeSpan OnlinePaymentGracePeriod = TimeSpan.FromMinutes(5);
@@ -29,8 +33,10 @@ public sealed class OrderService : IOrderService
         IOptions<ShippingOptions> shippingOptions,
         IReportRepository reportRepository,
         INotificationService notificationService,
-        IOptions<VnPayOptions> vnPayOptions)
+        IOptions<VnPayOptions> vnPayOptions,
+        ICustomerMailer mailer)
     {
+        _mailer = mailer;
         _onlinePaymentTimeout = vnPayOptions.Value.PaymentTimeout;
         _cartRepository = cartRepository;
         _orderRepository = orderRepository;
@@ -48,14 +54,33 @@ public sealed class OrderService : IOrderService
     public decimal CalculateShippingFee(decimal subtotal) => _shipping.CalculateFee(subtotal);
 
     public async Task<(int OrderId, decimal TotalAmount)> PlaceOrderAsync(
-        string userId,
+        CartOwner owner,
+        string? guestEmail,
         CheckoutViewModel checkout,
         PaymentMethod paymentMethod,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(userId))
+        if (owner.IsEmpty)
         {
-            throw new InvalidOperationException("Bạn cần đăng nhập để đặt hàng.");
+            throw new InvalidOperationException("Giỏ hàng của bạn đang trống.");
+        }
+
+        var isGuest = string.IsNullOrEmpty(owner.UserId);
+        var customerEmail = isGuest ? NormalizeEmail(guestEmail) : null;
+        if (isGuest)
+        {
+            if (customerEmail is null)
+            {
+                throw new InvalidOperationException("Vui lòng nhập email để nhận xác nhận và theo dõi đơn hàng.");
+            }
+
+            // Anti fake orders: a guest may keep only a few unconfirmed COD orders (they hold stock until they expire).
+            if (paymentMethod == PaymentMethod.CashOnDelivery
+                && await _orderRepository.CountAwaitingEmailConfirmationAsync(
+                    customerEmail, PhoneNumberFormatter.Normalize(checkout.RecipientPhone) ?? string.Empty, cancellationToken) >= MaxUnconfirmedGuestOrders)
+            {
+                throw new InvalidOperationException("Bạn đang có đơn hàng chưa xác nhận qua email. Vui lòng mở email và xác nhận đơn trước khi đặt thêm.");
+            }
         }
 
         if (paymentMethod is not (PaymentMethod.CashOnDelivery or PaymentMethod.VnPay))
@@ -65,7 +90,7 @@ public sealed class OrderService : IOrderService
 
         var order = await _unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            var cart = await _cartRepository.GetByUserIdAsync(userId, token);
+            var cart = await _cartRepository.GetByOwnerAsync(owner, token);
             if (cart is null || cart.CartItems.Count == 0)
             {
                 throw new InvalidOperationException("Giỏ hàng của bạn đang trống.");
@@ -89,7 +114,8 @@ public sealed class OrderService : IOrderService
             var orderCode = await ShortCodeGenerator.CreateUniqueAsync("PP", now, _orderRepository.OrderCodeExistsAsync, token);
             var newOrder = new Order
             {
-                UserId = userId,
+                UserId = isGuest ? null : owner.UserId,
+                CustomerEmail = customerEmail,
                 OrderCode = orderCode,
                 Status = OrderStatus.Pending,
                 PaymentMethod = paymentMethod,
@@ -140,13 +166,102 @@ public sealed class OrderService : IOrderService
         }, cancellationToken);
 
         // After commit: tell the back office there is a new order to confirm.
-        // A VNPAY order is announced once it is paid (staff cannot process it before that).
-        if (order.PaymentMethod == PaymentMethod.CashOnDelivery)
+        // A VNPAY order is announced once it is paid, a guest COD order once the guest confirmed it by email
+        // (staff cannot process either before that).
+        if (order.AwaitingEmailConfirmation)
+        {
+            await SendGuestConfirmationEmailAsync(order, cancellationToken);
+        }
+        else if (order.PaymentMethod == PaymentMethod.CashOnDelivery)
         {
             await NotifyStaffOfNewOrderAsync(order, "COD", cancellationToken);
         }
+        else if (isGuest)
+        {
+            await _notificationService.NotifyCustomerAboutOrderAsync(order.Id, null,
+                $"Đã nhận đơn hàng {order.OrderCode}",
+                $"Tổng tiền {order.TotalAmount:N0} ₫, thanh toán qua VNPAY. Đơn được giữ {(int)_onlinePaymentTimeout.TotalMinutes} phút "
+                    + "để bạn thanh toán; quá hạn đơn sẽ tự hủy. Bấm nút bên dưới để xem đơn hoặc thanh toán lại.",
+                cancellationToken);
+        }
 
         return (order.Id, order.TotalAmount);
+    }
+
+    public async Task<GuestConfirmResult> ConfirmGuestOrderAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var (result, confirmed) = await _unitOfWork.ExecuteInTransactionAsync<(GuestConfirmResult, Order?)>(async token =>
+        {
+            var order = await _orderRepository.GetDetailsForManagementAsync(orderId, token);
+            if (order is null || order.UserId is not null || order.PaymentMethod != PaymentMethod.CashOnDelivery)
+            {
+                return (GuestConfirmResult.NotFound, null);
+            }
+
+            if (order.ConfirmedByEmailAt is not null)
+            {
+                return (GuestConfirmResult.AlreadyConfirmed, null);
+            }
+
+            if (order.Status != OrderStatus.Pending)
+            {
+                return (GuestConfirmResult.Cancelled, null);
+            }
+
+            var now = DateTime.UtcNow;
+            order.ConfirmedByEmailAt = now;
+            order.UpdatedAt = now;
+            AppendNote(order, "Khách đã xác nhận đơn qua email.");
+            return (GuestConfirmResult.Confirmed, order);
+        }, cancellationToken);
+
+        if (confirmed is not null)
+        {
+            await NotifyStaffOfNewOrderAsync(confirmed, "COD, khách vãng lai đã xác nhận email", cancellationToken);
+        }
+
+        return result;
+    }
+
+    public async Task<int?> FindGuestOrderIdAsync(string? orderCode, string? email, CancellationToken cancellationToken = default)
+    {
+        var code = orderCode?.Trim().ToUpperInvariant();
+        var normalizedEmail = NormalizeEmail(email);
+        if (string.IsNullOrEmpty(code) || normalizedEmail is null)
+        {
+            return null;
+        }
+
+        var order = await _orderRepository.FindGuestOrderAsync(code, normalizedEmail, cancellationToken);
+        return order?.Id;
+    }
+
+    public async Task<int> AttachGuestOrdersAsync(string userId, string? email, CancellationToken cancellationToken = default)
+    {
+        var normalizedEmail = NormalizeEmail(email);
+        return normalizedEmail is null ? 0 : await _orderRepository.AttachGuestOrdersAsync(userId, normalizedEmail, cancellationToken);
+    }
+
+    public async Task SendGuestOrderLinkAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _orderRepository.GetByIdAsync(orderId, cancellationToken);
+        if (order is null || order.UserId is not null)
+        {
+            return;
+        }
+
+        if (order.AwaitingEmailConfirmation)
+        {
+            // The guest never confirmed: resend the confirmation (it also opens the order).
+            await SendGuestConfirmationEmailAsync(order, cancellationToken);
+            return;
+        }
+
+        await _mailer.QueueGuestOrderEmailAsync(order.Id,
+            $"Liên kết xem đơn hàng {order.OrderCode}",
+            $"Bạn vừa tra cứu đơn hàng {order.OrderCode}. Liên kết bên dưới có hiệu lực trong "
+                + $"{(int)IGuestOrderLinks.LookupLinkLifetime.TotalMinutes} phút. Nếu không phải bạn, hãy bỏ qua email này.",
+            GuestOrderLink.Lookup, cancellationToken);
     }
 
     public async Task<string> ProcessVnPayNotificationAsync(
@@ -216,12 +331,12 @@ public sealed class OrderService : IOrderService
         return code;
     }
 
-    public async Task SwitchToCashOnDeliveryAsync(int orderId, string userId, CancellationToken cancellationToken = default)
+    public async Task SwitchToCashOnDeliveryAsync(int orderId, OrderRequester requester, CancellationToken cancellationToken = default)
     {
         var switched = await _unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             var order = await _orderRepository.GetDetailsForManagementAsync(orderId, token);
-            if (order is null || order.UserId != userId)
+            if (order is null || !requester.Owns(order))
             {
                 throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
             }
@@ -237,45 +352,55 @@ public sealed class OrderService : IOrderService
             return order;
         }, cancellationToken);
 
+        if (switched.AwaitingEmailConfirmation)
+        {
+            // A guest COD order still has to be confirmed from the order email before staff see it.
+            await SendGuestConfirmationEmailAsync(switched, cancellationToken);
+            return;
+        }
+
         await NotifyStaffOfNewOrderAsync(switched, "COD, khách đổi từ VNPAY", cancellationToken);
     }
 
-    public async Task<int> CancelExpiredOnlinePaymentsAsync(CancellationToken cancellationToken = default)
+    public async Task<int> CancelUnconfirmedOrdersAsync(CancellationToken cancellationToken = default)
     {
         var cutoff = DateTime.UtcNow - _onlinePaymentTimeout - OnlinePaymentGracePeriod;
         var cancelled = await _unitOfWork.ExecuteInTransactionAsync(async token =>
         {
-            var orders = await _orderRepository.GetUnpaidOnlineOrdersCreatedBeforeAsync(cutoff, token);
+            var orders = await _orderRepository.GetUnconfirmedOrdersCreatedBeforeAsync(cutoff, token);
             var now = DateTime.UtcNow;
             foreach (var order in orders)
             {
-                await ReleaseReservedStockAsync(order, $"Hoàn kho do quá hạn thanh toán VNPAY đơn {order.OrderCode}", now, token);
-                AppendNote(order, "Hệ thống tự hủy đơn do quá hạn thanh toán VNPAY.");
+                var reason = order.AwaitingEmailConfirmation ? "chưa xác nhận đơn qua email" : "quá hạn thanh toán VNPAY";
+                await ReleaseReservedStockAsync(order, $"Hoàn kho do {reason} đơn {order.OrderCode}", now, token);
+                AppendNote(order, $"Hệ thống tự hủy đơn do {reason}.");
                 order.Status = OrderStatus.Cancelled;
                 order.UpdatedAt = now;
             }
 
-            return orders;
+            return orders.Select(order => (Order: order, WasEmailConfirmation: order.PaymentMethod == PaymentMethod.CashOnDelivery)).ToList();
         }, cancellationToken);
 
-        foreach (var order in cancelled)
+        foreach (var (order, wasEmailConfirmation) in cancelled)
         {
             await _notificationService.NotifyOrderStatusChangedAsync(
                 order.Id, order.OrderCode, order.UserId, OrderStatus.Cancelled, order.TotalAmount,
-                "Quá hạn thanh toán VNPAY. Bạn có thể đặt lại và chọn thanh toán khi nhận hàng.",
+                wasEmailConfirmation
+                    ? $"Bạn chưa xác nhận đơn qua email trong {(int)_onlinePaymentTimeout.TotalMinutes} phút nên đơn đã tự hủy. Bạn có thể đặt lại bất cứ lúc nào"
+                    : "Quá hạn thanh toán VNPAY. Bạn có thể đặt lại và chọn thanh toán khi nhận hàng",
                 cancellationToken);
         }
 
         return cancelled.Count;
     }
 
-    public async Task<OrderDetailsViewModel?> GetDetailsForUserAsync(
+    public async Task<OrderDetailsViewModel?> GetDetailsForCustomerAsync(
         int orderId,
-        string userId,
+        OrderRequester requester,
         CancellationToken cancellationToken = default)
     {
-        var order = await _orderRepository.GetDetailsForUserAsync(orderId, userId, cancellationToken);
-        if (order is null)
+        var order = await _orderRepository.GetDetailsForManagementAsync(orderId, cancellationToken);
+        if (order is null || !requester.Owns(order))
         {
             return null;
         }
@@ -289,6 +414,7 @@ public sealed class OrderService : IOrderService
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             PaidAt = order.PaidAt,
+            DeliveredAt = order.DeliveredAt,
             RefundedAt = order.RefundedAt,
             RefundReference = order.RefundReference,
             CreatedAt = order.CreatedAt,
@@ -302,7 +428,10 @@ public sealed class OrderService : IOrderService
             Items = order.OrderItems.Select(ToLine).ToList(),
             ShippingFee = order.ShippingFee,
             TotalAmount = order.TotalAmount,
-            PaymentDeadline = PaymentDeadlineFor(order)
+            PaymentDeadline = PaymentDeadlineFor(order),
+            IsGuestOrder = order.UserId is null,
+            CustomerEmail = order.CustomerEmail,
+            EmailConfirmationDeadline = order.AwaitingEmailConfirmation ? order.CreatedAt + _onlinePaymentTimeout : null
         };
     }
 
@@ -327,14 +456,14 @@ public sealed class OrderService : IOrderService
 
     public async Task<bool> CancelByCustomerAsync(
         int orderId,
-        string userId,
+        OrderRequester requester,
         string? reason,
         CancellationToken cancellationToken = default)
     {
-        var cancelled = await _unitOfWork.ExecuteInTransactionAsync(async token =>
+        var result = await _unitOfWork.ExecuteInTransactionAsync(async token =>
         {
             var order = await _orderRepository.GetDetailsForManagementAsync(orderId, token);
-            if (order is null || order.UserId != userId)
+            if (order is null || !requester.Owns(order))
             {
                 throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
             }
@@ -353,15 +482,22 @@ public sealed class OrderService : IOrderService
                 : $"Khách hàng đã hủy đơn. Lý do: {reason.Trim()}");
             order.Status = OrderStatus.Cancelled;
             order.UpdatedAt = now;
+            var staffSawIt = order.ConfirmedByEmailAt is not null || order.UserId is not null || order.PaymentMethod == PaymentMethod.VnPay;
             MarkRefundPendingIfPaid(order);
-            return order;
+            return (Order: order, StaffSawIt: staffSawIt);
         }, cancellationToken);
+        var cancelled = result.Order;
 
         var reasonText = string.IsNullOrWhiteSpace(reason) ? "Khách không ghi lý do." : $"Lý do: {reason.Trim()}.";
         if (cancelled.PaymentStatus == PaymentStatus.RefundPending)
         {
             await NotifyRefundPendingAsync(cancelled, $"Khách đã hủy đơn đã thanh toán VNPAY. {reasonText}", cancellationToken);
             return true;
+        }
+
+        if (!result.StaffSawIt)
+        {
+            return false; // a guest COD order nobody was told about yet
         }
 
         await _notificationService.NotifyStaffAsync(
@@ -450,7 +586,7 @@ public sealed class OrderService : IOrderService
         var recentOrders = await _orderRepository.GetRecentForManagementAsync(8, cancellationToken);
 
         // Days and months are Vietnam local time (same rules as the Reports page):
-        // orders count on the day they were placed, revenue on the day they were delivered (PaidAt).
+        // orders count on the day they were placed, revenue on the day they were delivered (DeliveredAt).
         var today = ShopClock.Today;
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var chartStart = today.AddDays(-6);
@@ -528,11 +664,15 @@ public sealed class OrderService : IOrderService
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             PaidAt = order.PaidAt,
+            DeliveredAt = order.DeliveredAt,
             RefundedAt = order.RefundedAt,
             RefundReference = order.RefundReference,
             CreatedAt = order.CreatedAt,
-            CustomerName = order.User?.FullName ?? order.User?.UserName ?? "Khách hàng",
-            CustomerAccountPhone = order.User?.PhoneNumber ?? order.User?.UserName ?? string.Empty,
+            CustomerName = order.UserId is null ? "Khách vãng lai (không có tài khoản)" : order.User?.FullName ?? order.User?.UserName ?? "Khách hàng",
+            CustomerAccountPhone = order.UserId is null ? string.Empty : order.User?.PhoneNumber ?? order.User?.UserName ?? string.Empty,
+            CustomerEmail = order.UserId is null ? order.CustomerEmail : order.User?.Email,
+            IsGuestOrder = order.UserId is null,
+            AwaitingEmailConfirmation = order.AwaitingEmailConfirmation,
             RecipientName = order.RecipientName ?? string.Empty,
             RecipientPhone = order.RecipientPhone ?? string.Empty,
             ShippingAddress = order.ShippingAddress ?? string.Empty,
@@ -575,6 +715,11 @@ public sealed class OrderService : IOrderService
                 throw new InvalidOperationException("Đơn hàng VNPAY cần được thanh toán trước khi cửa hàng xử lý.");
             }
 
+            if (order.AwaitingEmailConfirmation && nextStatus != OrderStatus.Cancelled)
+            {
+                throw new InvalidOperationException("Khách vãng lai chưa xác nhận đơn qua email nên cửa hàng chưa xử lý được.");
+            }
+
             var now = DateTime.UtcNow;
             if (nextStatus == OrderStatus.Cancelled)
             {
@@ -592,6 +737,11 @@ public sealed class OrderService : IOrderService
                 order.PaidAt = now;
             }
 
+            if (nextStatus == OrderStatus.Completed)
+            {
+                order.DeliveredAt = now;
+            }
+
             order.Status = nextStatus;
             order.UpdatedAt = now;
             return order;
@@ -599,7 +749,8 @@ public sealed class OrderService : IOrderService
 
         // After commit: tell the customer (in-site, real time).
         await _notificationService.NotifyOrderStatusChangedAsync(
-            updated.Id, updated.OrderCode, updated.UserId, updated.Status, updated.TotalAmount,
+            updated.Id, updated.OrderCode, updated.UserId, updated.Status,
+            updated.PaymentStatus == PaymentStatus.Paid ? 0m : updated.TotalAmount,
             nextStatus == OrderStatus.Cancelled ? cancelReason : null,
             cancellationToken);
 
@@ -646,6 +797,24 @@ public sealed class OrderService : IOrderService
     #endregion
 
     #region Helpers
+
+    private Task SendGuestConfirmationEmailAsync(Order order, CancellationToken cancellationToken) =>
+        _mailer.QueueGuestOrderEmailAsync(order.Id,
+            $"Xác nhận đơn hàng {order.OrderCode}",
+            $"Cảm ơn bạn đã đặt hàng: {order.OrderItems.Sum(item => item.Quantity)} sản phẩm, tổng {order.TotalAmount:N0} ₫, thanh toán khi nhận hàng, "
+                + $"giao tới {order.ShippingAddress}. Vui lòng bấm nút bên dưới trong {(int)_onlinePaymentTimeout.TotalMinutes} phút để xác nhận; "
+                + "quá hạn đơn sẽ tự hủy. Nếu bạn không đặt đơn này, hãy bỏ qua email.",
+            GuestOrderLink.Confirm,
+            cancellationToken);
+
+    /// <summary>Trimmed, lower-cased email, or null when it is empty or not an email address.</summary>
+    private static string? NormalizeEmail(string? email)
+    {
+        var value = email?.Trim().ToLowerInvariant();
+        return string.IsNullOrEmpty(value) || value.Length > 256 || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(value)
+            ? null
+            : value;
+    }
 
     private async Task NotifyStaffOfNewOrderAsync(Order order, string paymentText, CancellationToken cancellationToken)
     {
@@ -726,7 +895,9 @@ public sealed class OrderService : IOrderService
             PaymentStatus = order.PaymentStatus,
             TotalAmount = order.TotalAmount,
             NextStatus = NextForwardStatus(order.Status),
-            AwaitingOnlinePayment = IsAwaitingOnlinePayment(order)
+            AwaitingOnlinePayment = IsAwaitingOnlinePayment(order),
+            AwaitingEmailConfirmation = order.AwaitingEmailConfirmation,
+            IsGuestOrder = order.UserId is null
         };
     }
 

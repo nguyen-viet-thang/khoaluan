@@ -1,0 +1,60 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="tonghop" name="P07 - Tổng hợp hoạt động kinh doanh">
+    <mxGraphModel dx="1096" dy="831" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="950" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pool" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=40;horizontalStack=1;html=1;fontStyle=1;fontSize=14;" value="Quy trình Tổng hợp hoạt động kinh doanh" vertex="1">
+          <mxGeometry height="790" width="720" x="20" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CCH" parent="pool" style="swimlane;startSize=30;html=1;fontStyle=1;fontSize=13;" value="Chủ cửa hàng" vertex="1">
+          <mxGeometry height="750" width="260" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="NV" parent="pool" style="swimlane;startSize=30;html=1;fontStyle=1;fontSize=13;" value="Nhân viên" vertex="1">
+          <mxGeometry height="750" width="460" x="260" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="NV" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;" value="" vertex="1">
+          <mxGeometry height="40" width="40" x="190" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="F" parent="NV" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Tiếp nhận báo cáo" vertex="1">
+          <mxGeometry height="60" width="170" x="-215" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="end1" parent="NV" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="40" width="40" x="-150" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="B" parent="NV" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Tổng hợp các giao dịch bán hàng" vertex="1">
+          <mxGeometry height="60" width="180" x="120" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="C" parent="NV" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Tổng hợp số tiền thu được" vertex="1">
+          <mxGeometry height="60" width="180" x="120" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="D" parent="NV" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Tổng hợp tồn hàng hóa" vertex="1">
+          <mxGeometry height="60" width="180" x="120" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="E" parent="NV" style="rounded=0;whiteSpace=wrap;html=1;fontSize=13;" value="Lập báo cáo hoạt động kinh doanh" vertex="1">
+          <mxGeometry height="60" width="180" x="120" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="NV" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=classic;endFill=1;fontSize=13;" target="B" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="210" y="90" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="NV" source="B" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=classic;endFill=1;fontSize=13;" target="C" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="NV" source="C" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=classic;endFill=1;fontSize=13;" target="D" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="NV" source="D" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=classic;endFill=1;fontSize=13;" target="E" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="NV" source="E" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=classic;endFill=1;fontSize=13;" target="F" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="NV" source="F" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;html=1;endArrow=classic;endFill=1;fontSize=13;" target="end1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

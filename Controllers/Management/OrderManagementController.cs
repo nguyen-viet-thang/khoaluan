@@ -44,7 +44,8 @@ public abstract class OrderManagementController : Controller
         }
 
         ViewData["ReturnUrl"] = LocalOrNull(returnUrl);
-        model.Chat = await BuildChatAsync(id, cancellationToken);
+        // A guest order has no account to chat with: staff call or email the customer instead.
+        model.Chat = model.IsGuestOrder ? null : await BuildChatAsync(id, cancellationToken);
         return View(model);
     }
 

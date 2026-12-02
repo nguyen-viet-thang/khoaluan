@@ -61,7 +61,8 @@ public class WarrantyClaim : IBaseEntity<int>
 {
     public int Id { get; set; }
     public required string Code { get; set; }
-    public required string UserId { get; set; }
+    /// <summary>Customer account; null for a claim on a guest order (reached through that order's access).</summary>
+    public string? UserId { get; set; }
     public int OrderId { get; set; }
     public int OrderItemId { get; set; }
     public int DefectTypeId { get; set; }

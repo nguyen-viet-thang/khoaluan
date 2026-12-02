@@ -110,7 +110,7 @@ function Get-SampleItem([string]$userName, [string]$productLike, [int]$daysAgoMi
     $id = Invoke-Sql @"
 SELECT TOP 1 oi.Id FROM OrderItems oi JOIN Orders o ON o.Id = oi.OrderId JOIN AspNetUsers u ON u.Id = o.UserId
 WHERE o.Note = N'$tag' AND u.UserName = N'$userName' AND oi.ProductName LIKE N'$productLike'
-  AND DATEDIFF(day, o.PaidAt, GETUTCDATE()) BETWEEN $daysAgoMin AND $daysAgoMax
+  AND DATEDIFF(day, COALESCE(o.DeliveredAt, o.PaidAt), GETUTCDATE()) BETWEEN $daysAgoMin AND $daysAgoMax
   AND NOT EXISTS (SELECT 1 FROM WarrantyClaims c WHERE c.OrderItemId = oi.Id AND c.Status NOT IN (6, 7, 8))
 ORDER BY oi.Id
 "@

@@ -119,21 +119,53 @@ public sealed class OrderRepository : Repository<Order, int>, IOrderRepository
             .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Order>> GetUnpaidOnlineOrdersCreatedBeforeAsync(
+    public async Task<IReadOnlyList<Order>> GetUnconfirmedOrdersCreatedBeforeAsync(
         DateTime createdBeforeUtc,
         CancellationToken cancellationToken = default)
     {
         return await DbSet
             .Include(order => order.OrderItems)
                 .ThenInclude(item => item.ProductVariant)
-            .Where(order => order.PaymentMethod == PaymentMethod.VnPay
-                && order.PaymentStatus != PaymentStatus.Paid
-                && order.Status == OrderStatus.Pending
+            .Where(order => order.Status == OrderStatus.Pending
+                && ((order.PaymentMethod == PaymentMethod.VnPay && order.PaymentStatus != PaymentStatus.Paid)
+                    || (order.UserId == null && order.PaymentMethod == PaymentMethod.CashOnDelivery && order.ConfirmedByEmailAt == null))
                 && order.CreatedAt < createdBeforeUtc)
             .OrderBy(order => order.CreatedAt)
             .Take(50)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<int> CountAwaitingEmailConfirmationAsync(string email, string phone, CancellationToken cancellationToken = default) =>
+        DbSet.CountAsync(order => order.UserId == null
+            && order.PaymentMethod == PaymentMethod.CashOnDelivery
+            && order.ConfirmedByEmailAt == null
+            && order.Status == OrderStatus.Pending
+            && (order.CustomerEmail == email || order.RecipientPhone == phone), cancellationToken);
+
+    public async Task<int> AttachGuestOrdersAsync(string userId, string email, CancellationToken cancellationToken = default)
+    {
+        // Orders still waiting for their own email confirmation stay guest orders (they are confirmed by their link).
+        var orderIds = await DbSet
+            .Where(order => order.UserId == null && order.CustomerEmail == email
+                && !(order.PaymentMethod == PaymentMethod.CashOnDelivery && order.ConfirmedByEmailAt == null && order.Status == OrderStatus.Pending))
+            .Select(order => order.Id)
+            .ToListAsync(cancellationToken);
+        if (orderIds.Count == 0)
+        {
+            return 0;
+        }
+
+        await DbSet.Where(order => orderIds.Contains(order.Id))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.UserId, userId), cancellationToken);
+        await Context.WarrantyClaims.Where(claim => claim.UserId == null && orderIds.Contains(claim.OrderId))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(claim => claim.UserId, userId), cancellationToken);
+        return orderIds.Count;
+    }
+
+    public Task<Order?> FindGuestOrderAsync(string orderCode, string email, CancellationToken cancellationToken = default) =>
+        DbSet.AsNoTracking().FirstOrDefaultAsync(order => order.UserId == null
+            && order.OrderCode == orderCode
+            && order.CustomerEmail == email, cancellationToken);
 
     private static IQueryable<Order> ApplySearch(IQueryable<Order> query, string? search)
     {
@@ -146,6 +178,7 @@ public sealed class OrderRepository : Repository<Order, int>, IOrderRepository
         return query.Where(order => order.OrderCode.Contains(term)
             || (order.RecipientName != null && order.RecipientName.Contains(term))
             || (order.RecipientPhone != null && order.RecipientPhone.Contains(term))
+            || (order.CustomerEmail != null && order.CustomerEmail.Contains(term))
             || (order.User != null && order.User.FullName != null && order.User.FullName.Contains(term))
             || (order.User != null && order.User.UserName != null && order.User.UserName.Contains(term)));
     }

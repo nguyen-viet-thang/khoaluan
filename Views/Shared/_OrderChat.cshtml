@@ -5,10 +5,10 @@
     <header class="order-chat__head">
         <span class="order-chat__icon"><i class="fa fa-comments" aria-hidden="true"></i></span>
         <div>
-            <strong>@(Model.ViewerIsStaff ? "Trao đổi với khách hàng" : "Hỗ trợ đơn hàng")</strong>
-            <small>@(Model.ViewerIsStaff
+            <strong>@(Model.Heading ?? (Model.ViewerIsStaff ? "Trao đổi với khách hàng" : "Hỗ trợ đơn hàng"))</strong>
+            <small>@(Model.Hint ?? (Model.ViewerIsStaff
                 ? $"Khách nhận thông báo ngay khi bạn trả lời về đơn {Model.OrderCode}."
-                : "Nhắn cho cửa hàng về đơn này: thời gian giao, đổi địa chỉ, đổi sản phẩm…")</small>
+                : "Nhắn cho cửa hàng về đơn này: thời gian giao, đổi địa chỉ, đổi sản phẩm…"))</small>
         </div>
     </header>
 

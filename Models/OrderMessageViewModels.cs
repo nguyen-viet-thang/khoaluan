@@ -22,6 +22,9 @@ public sealed class OrderChatViewModel
     public required string SendUrl { get; init; }
     public IReadOnlyList<OrderChatMessageViewModel> Messages { get; init; } = [];
     public IReadOnlyList<string> QuickReplies { get; init; } = [];
+    /// <summary>Optional heading and hint, e.g. when the thread is shown on a warranty claim page.</summary>
+    public string? Heading { get; init; }
+    public string? Hint { get; init; }
 }
 
 /// <summary>Real-time event payload ("OrderMessageReceived"): which order thread changed.</summary>

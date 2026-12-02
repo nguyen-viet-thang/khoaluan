@@ -1,10 +1,10 @@
 PAGE|QT01. Quy trình đặt hàng
 TITLE|SƠ ĐỒ HOẠT ĐỘNG: QUY TRÌNH ĐẶT HÀNG (QT01)
-INFO|Chức năng đáp ứng|FR11, FR12 (CN16 – Thêm sản phẩm vào giỏ hàng; CN17 – Xem giỏ hàng; CN18 – Cập nhật số lượng trong giỏ; CN19 – Xóa sản phẩm khỏi giỏ; CN20 – Đặt hàng).
+INFO|Chức năng đáp ứng|FR11, FR12 (CN16 – Thêm sản phẩm vào giỏ hàng; CN17 – Xem giỏ hàng; CN18 – Cập nhật số lượng trong giỏ; CN19 – Xóa sản phẩm khỏi giỏ; CN20 – Đặt hàng; CN70 – Thanh toán trực tuyến qua VNPAY).
 INFO|Tác nhân|Khách hàng.
-INFO|Mô tả|Cho phép khách hàng chọn sản phẩm vào giỏ hàng, nhập thông tin giao hàng và đặt đơn hàng với hình thức thanh toán khi nhận hàng (COD). Hệ thống kiểm tra tồn kho, tạo đơn hàng ở trạng thái Chờ xác nhận và thông báo cho nhân viên cửa hàng.
+INFO|Mô tả|Cho phép khách hàng chọn sản phẩm vào giỏ hàng, nhập thông tin giao hàng, chọn hình thức thanh toán khi nhận hàng (COD) hoặc thanh toán trực tuyến qua VNPAY và đặt đơn hàng. Hệ thống kiểm tra tồn kho, tạo đơn hàng ở trạng thái Chờ xác nhận, thông báo cho nhân viên cửa hàng; với đơn VNPAY, hệ thống chuyển khách sang cổng VNPAY và ghi nhận đơn đã thanh toán khi nhận kết quả thành công.
 INFO|Tiền điều kiện|Khách hàng đã đăng nhập; sản phẩm đang được bán (sản phẩm, danh mục và thương hiệu đều đang hoạt động) và còn hàng.
-INFO|Hậu điều kiện|Đơn hàng mới được tạo ở trạng thái Chờ xác nhận, tồn kho được trừ và giỏ hàng được làm trống; nhân viên nhận thông báo để xử lý đơn hàng.
+INFO|Hậu điều kiện|Đơn hàng mới được tạo ở trạng thái Chờ xác nhận (đơn VNPAY được ghi nhận đã thanh toán khi thanh toán thành công), tồn kho được trừ và giỏ hàng được làm trống; nhân viên nhận thông báo để xử lý đơn hàng.
 LANE|Khách hàng
 LANE|Hệ thống
 N|start|start|0|0|
@@ -18,15 +18,19 @@ N|n6|action|0|6|Chọn "Thanh toán"
 N|n7|action|1|6|Kiểm tra giỏ không trống và đủ tồn kho
 N|d2|decision|1|7|Giỏ hàng hợp lệ?
 N|n8|action|1|8|Hiển thị trang thanh toán, phí vận chuyển, điền sẵn thông tin giao hàng
-N|n9|action|0|9|Nhập tên người nhận, số điện thoại, địa chỉ, ghi chú
+N|n9|action|0|9|Nhập thông tin giao hàng; chọn thanh toán khi nhận hàng (COD) hoặc VNPAY
 N|n10|action|0|10|Chọn "Đặt hàng"
 N|n11|action|1|10|Kiểm tra thông tin giao hàng và tồn kho
 N|d3|decision|1|11|Thông tin và tồn kho hợp lệ?
-N|n12|action|1|12|Tạo đơn hàng (Chờ xác nhận, COD), trừ tồn kho, làm trống giỏ
+N|n12|action|1|12|Tạo đơn hàng (Chờ xác nhận), trừ tồn kho, làm trống giỏ
 N|n13|action|1|13|Gửi thông báo đơn hàng mới cho nhân viên
-N|n14|action|1|14|Hiển thị chi tiết đơn hàng, báo đặt hàng thành công
-N|n15|action|0|14|Xem đơn hàng vừa đặt
-N|end|end|0|15|
+N|d4|decision|1|14|Thanh toán qua VNPAY?
+N|n16|action|1|15|Tạo yêu cầu thanh toán, chuyển khách sang cổng VNPAY
+N|n17|action|0|16|Thanh toán bằng thẻ hoặc tài khoản ngân hàng trên cổng VNPAY
+N|n18|action|1|16|Nhận kết quả từ VNPAY, kiểm tra số tiền; thành công thì ghi nhận đơn đã thanh toán
+N|n14|action|1|17|Hiển thị chi tiết đơn hàng, báo kết quả đặt hàng và thanh toán
+N|n15|action|0|18|Xem đơn hàng vừa đặt
+N|end|end|0|19|
 E|start|n1||f
 E|n1|n2||f
 E|n2|n3||f
@@ -43,9 +47,14 @@ E|n10|n11||f
 E|n11|d3||f
 E|d3|n12|Có|f
 E|n12|n13||f
-E|n13|n14||f
+E|n13|d4||f
+E|d4|n16|Có|f
+E|n16|n17||f
+E|n17|n18||f
+E|n18|n14||f
 E|n14|n15||f
 E|n15|end||f
 E|d1|n1|Không|loop
 E|d2|n5|Không|loop
 E|d3|n9|Không|loop
+E|d4|n14|Không|skip

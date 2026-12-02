@@ -2,7 +2,8 @@
 # Bố cục theo ảnh mẫu: mỗi tầng là một khung có thanh tiêu đề, bên trong là các thẻ thành phần; giữa các tầng là mũi tên hai chiều có nhãn giao thức.
 param(
     [string]$OutDrawio = (Join-Path $PSScriptRoot '..\kien-truc-he-thong.drawio'),
-    [string]$OutPng = (Join-Path $PSScriptRoot '..\kien-truc-he-thong.png')
+    [string]$OutPng = (Join-Path $PSScriptRoot '..\kien-truc-he-thong.png'),
+    [switch]$Mono   # bản đen trắng (không màu) cho báo cáo in
 )
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object Text.UTF8Encoding($false)
@@ -22,7 +23,7 @@ function Box($x, $y, $w, $h, $style, $html) {
 # Khung một tầng: viền màu + thanh tiêu đề
 function Tier($y, $h, $color, $title) {
     Box 20 $y 1420 $h "rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=$color;strokeWidth=2;" ''
-    Box 20 $y 1420 40 "rounded=0;whiteSpace=wrap;html=1;fillColor=#f4f7fb;strokeColor=$color;strokeWidth=2;align=left;spacingLeft=10;fontFamily=$font;fontSize=17;fontStyle=1;fontColor=$color;" $title
+    Box 20 $y 1420 40 "rounded=0;whiteSpace=wrap;html=1;fillColor=$hdrFill;strokeColor=$color;strokeWidth=2;align=left;spacingLeft=10;fontFamily=$font;fontSize=17;fontStyle=1;fontColor=$color;" $title
 }
 
 # Thẻ thành phần: tiêu đề màu + nhãn vai trò bên phải + các gạch đầu dòng "<b>ý chính:</b> giải thích"
@@ -31,10 +32,10 @@ function Card($x, $y, $w, $h, $color, $title, $tag, [string[]]$bullets) {
             $parts = $_ -split '\|', 2
             if ($parts.Count -eq 2) { "&bull; <b>$($parts[0])</b> $($parts[1])" } else { "&bull; $_" }
         }) -join '<br>'
-    $html = "<div style='font-size:16px;font-weight:bold;color:$color;margin-bottom:6px'>$title</div><div style='border-top:1px dashed #c8cdd6;padding-top:6px;line-height:1.35'>$body</div>"
-    Box $x $y $w $h "rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=$color;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=8;fontFamily=$font;fontSize=$fs;fontColor=#1f2937;" $html
+    $html = "<div style='font-size:16px;font-weight:bold;color:$color;margin-bottom:6px'>$title</div><div style='border-top:1px dashed $divider;padding-top:6px;line-height:1.35'>$body</div>"
+    Box $x $y $w $h "rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=$color;strokeWidth=2;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=8;fontFamily=$font;fontSize=$fs;fontColor=$bodyColor;" $html
     $tw = [Math]::Max(90, $tag.Length * 8 + 20)
-    Box ($x + $w - $tw - 12) ($y + 10) $tw 24 "rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#eef2ff;strokeColor=$color;align=center;verticalAlign=middle;fontFamily=$font;fontSize=12;fontStyle=1;fontColor=$color;" $tag
+    Box ($x + $w - $tw - 12) ($y + 10) $tw 24 "rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=$tagFill;strokeColor=$color;align=center;verticalAlign=middle;fontFamily=$font;fontSize=12;fontStyle=1;fontColor=$color;" $tag
 }
 
 # Mũi tên hai chiều giữa hai tầng + nhãn giao thức
@@ -45,6 +46,11 @@ function Link($y1, $y2, $color, $label) {
 }
 
 $blue = '#1d4ed8'; $purple = '#5b21b6'; $teal = '#0f766e'; $green = '#15803d'; $red = '#b91c1c'; $orange = '#c2410c'
+$hdrFill = '#f4f7fb'; $tagFill = '#eef2ff'; $divider = '#c8cdd6'; $bodyColor = '#1f2937'
+if ($Mono) {
+    $blue = $purple = $teal = $green = $red = $orange = '#000000'
+    $hdrFill = '#ffffff'; $tagFill = '#ffffff'; $divider = '#000000'; $bodyColor = '#000000'
+}
 
 # ------------------------------------------------------------------ Tầng 1
 $t1 = 20; $c1h = 205
@@ -52,7 +58,7 @@ Tier $t1 ($c1h + 75) $blue 'TẦNG GIAO DIỆN NGƯỜI DÙNG (CLIENT LAYER) —
 $cw = 448; $cy = $t1 + 55
 Card 40 $cy $cw $c1h $blue 'Cửa hàng trực tuyến' 'Khách vãng lai / Khách hàng' @(
     'Xem, tìm, lọc sản phẩm:|theo danh mục, thương hiệu, khoảng giá và thông số kỹ thuật',
-    'Giỏ hàng &amp; đặt hàng COD:|theo dõi trạng thái đơn, tự hủy khi đơn còn chờ xác nhận',
+    'Giỏ hàng &amp; đặt hàng:|thanh toán COD hoặc VNPAY, theo dõi đơn, tự hủy khi đơn còn chờ xác nhận',
     'Bảo hành / đổi hàng lỗi:|gửi yêu cầu kèm video minh chứng, theo dõi tiến độ',
     'Tài khoản:|đăng ký và xác nhận qua email, quên mật khẩu, xem thông báo')
 Card (40 + $cw + 18) $cy $cw $c1h $blue 'Khu vực nhân viên (/Staff)' 'Nhân viên' @(
@@ -76,7 +82,7 @@ Card 40 $cy $cw2 $c2h $purple 'Tiếp nhận &amp; Phân quyền' 'Controllers' 
     'Bộ điều khiển:|Controllers/, Areas/Admin, Areas/Staff, Areas/Identity (Razor Pages)',
     'Phân quyền theo vai trò:|[Authorize(Roles = "Admin")], "Admin,Staff"')
 Card (40 + $cw2 + 18) $cy $cw2 $c2h $purple 'Xử lý nghiệp vụ' 'Services' @(
-    'Dịch vụ:|OrderService, CartService, ProductService, WarrantyClaimService, ReportService…',
+    'Dịch vụ:|OrderService, CartService, VnPayPaymentService, WarrantyClaimService, ReportService…',
     'Quy tắc:|tồn kho, phí vận chuyển, vòng đời đơn hàng, hạn bảo hành',
     'Chuyển đổi:|Entity ↔ ViewModel (thư mục Models/)')
 Card (40 + 2 * ($cw2 + 18)) $cy $cw2 $c2h $purple 'Truy cập dữ liệu' 'Repositories' @(
@@ -91,7 +97,7 @@ $t2end = $t2 + $c2h + 75
 
 # ------------------------------------------------------------------ Tầng 3
 $t3 = $t2end + 75; $c3h = 180
-Link $t2end $t3 $teal 'EF Core 10 (LINQ → T-SQL qua PopPopDbContext) • Đọc/ghi tệp trên ổ đĩa máy chủ • Gửi email SMTP'
+Link $t2end $t3 $teal 'EF Core 10 (LINQ → T-SQL qua PopPopDbContext) • Đọc/ghi tệp trên ổ đĩa máy chủ • Gửi email SMTP • Chuyển hướng / nhận kết quả từ cổng VNPAY'
 Tier $t3 ($c3h + 75) $teal 'TẦNG LƯU TRỮ &amp; DỊCH VỤ NGOẠI VI (DATA &amp; EXTERNAL SERVICES)'
 $cy = $t3 + 55
 Card 40 $cy $cw $c3h $green 'Hệ quản trị CSDL SQL Server' 'RDBMS' @(
@@ -103,6 +109,7 @@ Card (40 + $cw + 18) $cy $cw $c3h $red 'Lưu trữ tệp trên máy chủ' 'File
     'Minh chứng bảo hành:|App_Data/claims/{mã yêu cầu} — ngoài wwwroot, chỉ tải qua action có kiểm tra quyền')
 Card (40 + 2 * ($cw + 18)) $cy $cw $c3h $orange 'Dịch vụ bên ngoài' 'External' @(
     'Máy chủ SMTP:|email xác nhận tài khoản, email đặt lại mật khẩu (SmtpEmailSender)',
+    'Cổng thanh toán VNPAY (sandbox):|URL thanh toán ký HMAC-SHA512, nhận kết quả qua Return URL và IPN',
     'CDN jsDelivr / cdnjs:|thư viện SignalR client, Popper.js')
 $t3end = $t3 + $c3h + 75
 

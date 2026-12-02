@@ -15,76 +15,117 @@ public sealed class NotificationService : INotificationService
     private readonly INotificationRepository _notificationRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IHubContext<NotificationHub> _hubContext;
+    private readonly ICustomerMailer _mailer;
     private readonly ILogger<NotificationService> _logger;
 
     public NotificationService(
         INotificationRepository notificationRepository,
         IUnitOfWork unitOfWork,
         IHubContext<NotificationHub> hubContext,
+        ICustomerMailer mailer,
         ILogger<NotificationService> logger)
     {
         _notificationRepository = notificationRepository;
         _unitOfWork = unitOfWork;
         _hubContext = hubContext;
+        _mailer = mailer;
         _logger = logger;
     }
 
     public async Task NotifyClaimStatusChangedAsync(
         int claimId,
         string claimCode,
-        string customerUserId,
+        int orderId,
+        string? customerUserId,
         ClaimStatus newStatus,
         ClaimResolution? resolution,
         string? staffNote,
         CancellationToken cancellationToken = default)
     {
         var (title, message) = ComposeClaimMessage(claimCode, newStatus, resolution, staffNote);
-        await NotifyCustomerAsync(customerUserId, title, message, $"/Claims/Details/{claimId}", cancellationToken);
-    }
+        if (customerUserId is not null)
+        {
+            await NotifyCustomerAsync(customerUserId, title, message, $"/Claims/Details/{claimId}", cancellationToken, email: true);
+            return;
+        }
 
-    public async Task NotifyClaimMessageAsync(
-        int claimId,
-        string claimCode,
-        string customerUserId,
-        string message,
-        CancellationToken cancellationToken = default)
-    {
-        await NotifyCustomerAsync(customerUserId, $"Cửa hàng nhắn về yêu cầu {claimCode}", message.Trim(),
-            $"/Claims/Details/{claimId}", cancellationToken);
+        // Guest claim: email with a signed link to the order (its page lists the claims), and refresh staff pages.
+        await _mailer.QueueGuestOrderEmailAsync(orderId, title, message, GuestOrderLink.View, cancellationToken);
+        try
+        {
+            var staffIds = await _notificationRepository.GetActiveStaffUserIdsAsync(cancellationToken);
+            await PushDataChangedAsync($"/Claims/Details/{claimId}", staffIds, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "Could not push the change of guest claim {ClaimId}", claimId);
+        }
     }
 
     public async Task NotifyOrderStatusChangedAsync(
         int orderId,
         string orderCode,
-        string customerUserId,
+        string? customerUserId,
         OrderStatus newStatus,
-        decimal totalAmount,
+        decimal amountDue,
         string? cancelReason,
         CancellationToken cancellationToken = default)
     {
-        var (title, message) = ComposeOrderMessage(orderCode, newStatus, totalAmount, cancelReason);
-        await NotifyCustomerAsync(customerUserId, title, message, $"/Orders/Details/{orderId}", cancellationToken);
+        var (title, message) = ComposeOrderMessage(orderCode, newStatus, amountDue, cancelReason);
+        await NotifyOrderCustomerAsync(orderId, customerUserId, title, message, cancellationToken);
     }
 
     public Task NotifyCustomerAboutOrderAsync(
         int orderId,
-        string customerUserId,
+        string? customerUserId,
         string title,
         string message,
         CancellationToken cancellationToken = default) =>
-        NotifyCustomerAsync(customerUserId, title, message, $"/Orders/Details/{orderId}", cancellationToken);
+        NotifyOrderCustomerAsync(orderId, customerUserId, title, message, cancellationToken);
 
     /// <summary>
-    /// Stores the notification and pushes it to the customer's open tabs (the shop does not use email).
-    /// Never throws: the business action that triggered it has already been committed.
+    /// Account order: in-site notification + email. Guest order (no account): email to the order's contact address
+    /// with a signed link, and a live refresh of the staff pages showing it.
+    /// </summary>
+    private async Task NotifyOrderCustomerAsync(int orderId, string? customerUserId, string title, string message, CancellationToken cancellationToken)
+    {
+        var url = $"/Orders/Details/{orderId}";
+        if (customerUserId is not null)
+        {
+            await NotifyCustomerAsync(customerUserId, title, message, url, cancellationToken, email: true);
+            return;
+        }
+
+        await _mailer.QueueGuestOrderEmailAsync(orderId, title, message, GuestOrderLink.View, cancellationToken);
+        try
+        {
+            var staffIds = await _notificationRepository.GetActiveStaffUserIdsAsync(cancellationToken);
+            await PushDataChangedAsync(url, staffIds, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "Could not push the change of guest order {OrderId}", orderId);
+        }
+    }
+
+    /// <summary>
+    /// Stores the notification and pushes it to the customer's open tabs; with <paramref name="email"/> (status changes,
+    /// refunds, claim reminders; not chat messages) it also queues an email. Never throws: the business action that
+    /// triggered it has already been committed.
     /// </summary>
     private async Task NotifyCustomerAsync(
         string customerUserId,
         string title,
         string message,
         string url,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool email = false)
     {
+        if (email)
+        {
+            await _mailer.QueueUpdateAsync(customerUserId, title, message, url, cancellationToken);
+        }
+
         try
         {
             // 1. In-site notification (stored, so the customer sees it even if they were offline).
@@ -263,22 +304,26 @@ public sealed class NotificationService : INotificationService
                 "Kết quả: " + (resolution is { } value ? ClaimDisplay.ResolutionText(value) : "đã xử lý") + "."),
             ClaimStatus.Rejected => ($"Yêu cầu {code} không được chấp nhận",
                 "Cửa hàng không thể tiếp nhận yêu cầu này."),
+            // Only the automatic closing notifies the customer of a cancellation (their own cancel needs no notice).
+            ClaimStatus.Cancelled => ($"Yêu cầu {code} đã được đóng", string.Empty),
             _ => ($"Yêu cầu {code}: {ClaimDisplay.StatusText(status)}", string.Empty)
         };
 
-        return string.IsNullOrWhiteSpace(note) ? (title, message) : (title, $"{message} Lời nhắn của cửa hàng: {note.Trim()}");
+        return string.IsNullOrWhiteSpace(note) ? (title, message) : (title, $"{message} Lời nhắn của cửa hàng: {note.Trim()}".TrimStart());
     }
 
     /// <summary>Customer-facing wording for each order status staff can set.</summary>
     private static (string Title, string Message) ComposeOrderMessage(
-        string code, OrderStatus status, decimal totalAmount, string? cancelReason) => status switch
+        string code, OrderStatus status, decimal amountDue, string? cancelReason) => status switch
     {
+        OrderStatus.Shipping when amountDue <= 0 => ($"Đơn hàng {code} đang được giao",
+            "Đơn hàng đã giao cho đơn vị vận chuyển. Đơn đã được thanh toán, bạn không cần trả thêm khi nhận hàng. Vui lòng giữ điện thoại để nhân viên giao hàng liên hệ."),
         OrderStatus.Confirmed => ($"Đơn hàng {code} đã được xác nhận",
             "Cửa hàng đã xác nhận đơn hàng và sẽ chuẩn bị hàng cho bạn."),
         OrderStatus.Processing => ($"Đơn hàng {code} đang được chuẩn bị",
             "Sản phẩm đang được kiểm tra và đóng gói."),
         OrderStatus.Shipping => ($"Đơn hàng {code} đang được giao",
-            $"Đơn hàng đã giao cho đơn vị vận chuyển. Vui lòng giữ điện thoại để nhân viên giao hàng liên hệ và chuẩn bị {totalAmount:N0} ₫ thanh toán khi nhận hàng (COD)."),
+            $"Đơn hàng đã giao cho đơn vị vận chuyển. Vui lòng giữ điện thoại để nhân viên giao hàng liên hệ và chuẩn bị {amountDue:N0} ₫ thanh toán khi nhận hàng (COD)."),
         OrderStatus.Completed => ($"Đơn hàng {code} đã giao thành công",
             "Cảm ơn bạn đã mua sắm tại PôpPôp! Nếu sản phẩm bị lỗi khi nhận hàng hoặc gặp lỗi thuộc diện bảo hành, bạn có thể gửi yêu cầu kèm video trong trang chi tiết đơn hàng."),
         OrderStatus.Cancelled => ($"Đơn hàng {code} đã bị hủy",

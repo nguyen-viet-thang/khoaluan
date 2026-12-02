@@ -18,4 +18,21 @@ public static class OrderChatDefaults
         "Cửa hàng đã giao đơn cho đơn vị vận chuyển.",
         "Nhân viên sẽ gọi lại cho bạn trong ít phút."
     ];
+
+    /// <summary>Same chat, opened from a warranty / exchange claim page.</summary>
+    public static IReadOnlyList<string> ClaimCustomerQuickReplies { get; } =
+    [
+        "Khi nào yêu cầu của tôi được duyệt?",
+        "Tôi đã gửi sản phẩm về cửa hàng.",
+        "Tôi muốn mang sản phẩm đến cửa hàng.",
+        "Vui lòng gọi lại cho tôi."
+    ];
+
+    public static IReadOnlyList<string> ClaimStaffQuickReplies { get; } =
+    [
+        "Cửa hàng đã nhận được yêu cầu và đang xem minh chứng.",
+        "Bạn vui lòng gửi thêm video quay rõ chỗ lỗi.",
+        "Cửa hàng đã nhận được sản phẩm và đang kiểm tra.",
+        "Sản phẩm đang được hãng thẩm định, cửa hàng sẽ báo ngay khi có kết quả."
+    ];
 }

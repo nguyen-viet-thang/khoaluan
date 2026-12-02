@@ -21,7 +21,7 @@ public sealed class OnlinePaymentExpiryService(
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var orderService = scope.ServiceProvider.GetRequiredService<IOrderService>();
-                var cancelled = await orderService.CancelExpiredOnlinePaymentsAsync(stoppingToken);
+                var cancelled = await orderService.CancelUnconfirmedOrdersAsync(stoppingToken);
                 if (cancelled > 0)
                 {
                     logger.LogInformation("Cancelled {Count} unpaid VNPAY order(s) past their payment deadline.", cancelled);

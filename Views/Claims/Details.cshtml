@@ -177,6 +177,11 @@
                     }
                 </ol>
             </section>
+
+            @if (Model.Chat is not null)
+            {
+                <partial name="_OrderChat" model="Model.Chat" />
+            }
         </div>
 
         @if (Model.CanCancel)

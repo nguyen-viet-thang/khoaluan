@@ -33,9 +33,9 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
 
     #region Customer
 
-    public async Task<ClaimStartViewModel> GetStartAsync(string userId, string? search, CancellationToken cancellationToken = default)
+    public async Task<ClaimStartViewModel> GetStartAsync(OrderRequester requester, string? search, CancellationToken cancellationToken = default)
     {
-        var orders = await _claimRepository.GetDeliveredOrdersForClaimAsync(userId, search, cancellationToken);
+        var orders = await _claimRepository.GetDeliveredOrdersForClaimAsync(requester, search, cancellationToken);
         var lines = orders.SelectMany(order => order.OrderItems).Where(item => item.ProductVariant?.Product is not null).ToList();
         var brandIds = lines.Select(item => item.ProductVariant!.Product!.BrandId).Distinct().ToList();
         var policies = await _claimRepository.GetPoliciesAsync(brandIds, cancellationToken);
@@ -45,7 +45,7 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         return new ClaimStartViewModel
         {
             Search = search?.Trim(),
-            UndeliveredOrderCount = await _claimRepository.CountUndeliveredOrdersAsync(userId, cancellationToken),
+            UndeliveredOrderCount = await _claimRepository.CountUndeliveredOrdersAsync(requester, cancellationToken),
             Orders = orders.Select(order => new ClaimOrderOptionViewModel
             {
                 OrderId = order.Id,
@@ -61,9 +61,9 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         };
     }
 
-    public async Task<CreateClaimViewModel?> GetCreateFormAsync(int orderId, int? orderItemId, string userId, CancellationToken cancellationToken = default)
+    public async Task<CreateClaimViewModel?> GetCreateFormAsync(int orderId, int? orderItemId, OrderRequester requester, CancellationToken cancellationToken = default)
     {
-        var order = await _claimRepository.GetOrderForClaimAsync(orderId, userId, cancellationToken);
+        var order = await _claimRepository.GetOrderForClaimAsync(orderId, requester, cancellationToken);
         if (order is null)
         {
             return null;
@@ -83,22 +83,43 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         return model;
     }
 
-    public async Task PopulateCreateFormAsync(CreateClaimViewModel model, string userId, CancellationToken cancellationToken = default)
+    public async Task PopulateCreateFormAsync(CreateClaimViewModel model, OrderRequester requester, CancellationToken cancellationToken = default)
     {
-        var order = await _claimRepository.GetOrderForClaimAsync(model.OrderId, userId, cancellationToken)
+        var order = await _claimRepository.GetOrderForClaimAsync(model.OrderId, requester, cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
         await FillOptionsAsync(model, order, cancellationToken);
     }
 
     public async Task<int> CreateAsync(
-        string userId,
+        OrderRequester requester,
         string actorName,
         CreateClaimViewModel model,
         IReadOnlyList<IFormFile> files,
         CancellationToken cancellationToken = default)
     {
-        var order = await _claimRepository.GetOrderForClaimAsync(model.OrderId, userId, cancellationToken)
+        var order = await _claimRepository.GetOrderForClaimAsync(model.OrderId, requester, cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
+        var (item, defect, type, deadline) = await CheckClaimAsync(order, model, cancellationToken);
+        var media = await ValidateFilesAsync(files, requireVideo: true, cancellationToken);
+
+        var (claimId, claimCode) = await SaveNewClaimAsync(order, item, defect, type, deadline, model, media, ClaimStatus.Submitted,
+            "Khách hàng gửi yêu cầu kèm minh chứng.", requester.ActorId, actorName, byStaff: false, cancellationToken);
+
+        await _notificationService.NotifyStaffAsync(
+            $"Yêu cầu {(type == ClaimType.Warranty ? "bảo hành" : "đổi hàng")} mới {claimCode}",
+            $"{actorName} · {item.ProductName} · {defect.Code} – {defect.Name} · {media.Count} tệp minh chứng.",
+            $"/Staff/Claims/Details/{claimId}",
+            cancellationToken);
+        return claimId;
+    }
+
+    /// <summary>
+    /// Every rule a new claim must pass (delivered order, line of the order, defect of its category and covered,
+    /// inside the receipt / warranty window, quantity, no other open claim on the line). Returns the claim type and deadline.
+    /// </summary>
+    private async Task<(OrderItem Item, DefectType Defect, ClaimType Type, DateTime Deadline)> CheckClaimAsync(
+        Order order, CreateClaimViewModel model, CancellationToken cancellationToken)
+    {
         EnsureDelivered(order);
 
         var item = order.OrderItems.FirstOrDefault(line => line.Id == model.OrderItemId)
@@ -159,24 +180,41 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
             throw new InvalidOperationException($"Sản phẩm này đang có yêu cầu {openCode} chưa xử lý xong.");
         }
 
-        var media = await ValidateFilesAsync(files, requireVideo: true, cancellationToken);
+        return (item, defect, type, deadline);
+    }
 
+    /// <summary>Inserts a checked claim with its first history row and evidence files (files are removed again on failure).</summary>
+    private async Task<(int Id, string Code)> SaveNewClaimAsync(
+        Order order,
+        OrderItem item,
+        DefectType defect,
+        ClaimType type,
+        DateTime deadline,
+        CreateClaimViewModel model,
+        List<(IFormFile File, ClaimMediaKind Kind)> media,
+        ClaimStatus status,
+        string historyNote,
+        string actorId,
+        string actorName,
+        bool byStaff,
+        CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
         var savedFiles = new List<(int ClaimId, string Name)>();
-        int claimId;
-        var claimCode = string.Empty;
         try
         {
-            claimId = await _unitOfWork.ExecuteInTransactionAsync(async token =>
+            return await _unitOfWork.ExecuteInTransactionAsync(async token =>
             {
                 var claim = new WarrantyClaim
                 {
                     Code = await ShortCodeGenerator.CreateUniqueAsync("BH", now, _claimRepository.ClaimCodeExistsAsync, token),
-                    UserId = userId,
+                    // Guest order → guest claim (UserId null); it moves to the account with the order (AttachGuestOrdersAsync).
+                    UserId = order.UserId,
                     OrderId = order.Id,
                     OrderItemId = item.Id,
                     DefectTypeId = defect.Id,
                     Type = type,
-                    Status = ClaimStatus.Submitted,
+                    Status = status,
                     Quantity = model.Quantity,
                     Description = model.Description.Trim(),
                     SerialNumber = string.IsNullOrWhiteSpace(model.SerialNumber) ? null : model.SerialNumber.Trim(),
@@ -184,13 +222,12 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
                     CreatedAt = now,
                     UpdatedAt = now
                 };
-                claim.History.Add(NewHistory(null, ClaimStatus.Submitted, "Khách hàng gửi yêu cầu kèm minh chứng.", userId, actorName, byStaff: false, now));
+                claim.History.Add(NewHistory(null, status, historyNote, actorId, actorName, byStaff, now));
                 await _claimRepository.AddAsync(claim, token);
                 await _unitOfWork.SaveChangesAsync(token); // assigns claim.Id for the media folder
 
-                await AttachFilesAsync(claim, media, userId, byStaff: false, now, savedFiles, token);
-                claimCode = claim.Code;
-                return claim.Id;
+                await AttachFilesAsync(claim, media, actorId, byStaff, now, savedFiles, token);
+                return (claim.Id, claim.Code);
             }, cancellationToken);
         }
         catch
@@ -202,40 +239,33 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
 
             throw;
         }
-
-        await _notificationService.NotifyStaffAsync(
-            $"Yêu cầu {(type == ClaimType.Warranty ? "bảo hành" : "đổi hàng")} mới {claimCode}",
-            $"{actorName} · {item.ProductName} · {defect.Code} – {defect.Name} · {media.Count} tệp minh chứng.",
-            $"/Staff/Claims/Details/{claimId}",
-            cancellationToken);
-        return claimId;
     }
 
     public async Task<IReadOnlyList<ClaimRowViewModel>> GetForCustomerAsync(
-        string userId,
+        OrderRequester requester,
         int? orderId = null,
         CancellationToken cancellationToken = default)
     {
-        var claims = await _claimRepository.GetForUserAsync(userId, orderId, cancellationToken);
+        var claims = await _claimRepository.GetForRequesterAsync(requester, orderId, cancellationToken);
         return claims.Select(ToRow).ToList();
     }
 
-    public async Task<ClaimDetailsViewModel?> GetDetailsForCustomerAsync(int claimId, string userId, CancellationToken cancellationToken = default)
+    public async Task<ClaimDetailsViewModel?> GetDetailsForCustomerAsync(int claimId, OrderRequester requester, CancellationToken cancellationToken = default)
     {
         var claim = await _claimRepository.GetDetailsAsync(claimId, cancellationToken);
-        return claim is null || claim.UserId != userId ? null : ToDetails(claim, forStaff: false);
+        return claim is null || !requester.Owns(claim) ? null : ToDetails(claim, forStaff: false);
     }
 
     public async Task AddEvidenceAsync(
         int claimId,
-        string userId,
+        OrderRequester requester,
         string actorName,
         string? note,
         IReadOnlyList<IFormFile> files,
         CancellationToken cancellationToken = default)
     {
         var claim = await _claimRepository.GetDetailsAsync(claimId, cancellationToken);
-        if (claim is null || claim.UserId != userId)
+        if (claim is null || !requester.Owns(claim))
         {
             throw new KeyNotFoundException("Không tìm thấy yêu cầu.");
         }
@@ -257,10 +287,10 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         {
             await _unitOfWork.ExecuteInTransactionAsync(async token =>
             {
-                await AttachFilesAsync(claim, media, userId, byStaff: false, now, savedFiles, token);
+                await AttachFilesAsync(claim, media, requester.ActorId, byStaff: false, now, savedFiles, token);
                 ChangeStatus(claim, ClaimStatus.Submitted,
                     string.IsNullOrWhiteSpace(note) ? "Khách hàng đã bổ sung minh chứng." : $"Khách hàng bổ sung minh chứng: {note.Trim()}",
-                    userId, actorName, byStaff: false, now);
+                    requester.ActorId, actorName, byStaff: false, now);
                 return true;
             }, cancellationToken);
         }
@@ -281,10 +311,10 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
             cancellationToken);
     }
 
-    public async Task CancelAsync(int claimId, string userId, string actorName, CancellationToken cancellationToken = default)
+    public async Task CancelAsync(int claimId, OrderRequester requester, string actorName, CancellationToken cancellationToken = default)
     {
         var claim = await _claimRepository.GetDetailsAsync(claimId, cancellationToken);
-        if (claim is null || claim.UserId != userId)
+        if (claim is null || !requester.Owns(claim))
         {
             throw new KeyNotFoundException("Không tìm thấy yêu cầu.");
         }
@@ -296,7 +326,7 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
                 : "Yêu cầu đang được cửa hàng xử lý nên không thể tự hủy. Vui lòng liên hệ cửa hàng.");
         }
 
-        ChangeStatus(claim, ClaimStatus.Cancelled, "Khách hàng hủy yêu cầu.", userId, actorName, byStaff: false, DateTime.UtcNow);
+        ChangeStatus(claim, ClaimStatus.Cancelled, "Khách hàng hủy yêu cầu.", requester.ActorId, actorName, byStaff: false, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyStaffAsync(
@@ -308,12 +338,12 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
 
     public async Task ReportShipmentAsync(
         int claimId,
-        string userId,
+        OrderRequester requester,
         string actorName,
         ClaimShipmentInput input,
         CancellationToken cancellationToken = default)
     {
-        var claim = await GetOwnClaimAsync(claimId, userId, cancellationToken);
+        var claim = await GetOwnClaimAsync(claimId, requester, cancellationToken);
         if (claim.Status != ClaimStatus.Approved)
         {
             throw new InvalidOperationException("Chỉ cập nhật thông tin gửi hàng khi yêu cầu đã được duyệt và cửa hàng chưa nhận hàng.");
@@ -327,7 +357,7 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         var text = ClaimDisplay.IsInPerson(carrier)
             ? "Khách sẽ mang sản phẩm trực tiếp đến cửa hàng."
             : $"Khách {(isCorrection ? "cập nhật thông tin" : "đã")} gửi sản phẩm {ClaimDisplay.ShipmentText(carrier, tracking)}.";
-        AddUpdate(claim, text, userId, actorName, byStaff: false, claim.ReturnShippedAt.Value);
+        AddUpdate(claim, text, requester.ActorId, actorName, byStaff: false, claim.ReturnShippedAt.Value);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyStaffAsync(
@@ -337,15 +367,15 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
             cancellationToken);
     }
 
-    public async Task ConfirmReceivedAsync(int claimId, string userId, string actorName, CancellationToken cancellationToken = default)
+    public async Task ConfirmReceivedAsync(int claimId, OrderRequester requester, string actorName, CancellationToken cancellationToken = default)
     {
-        var claim = await GetOwnClaimAsync(claimId, userId, cancellationToken);
+        var claim = await GetOwnClaimAsync(claimId, requester, cancellationToken);
         if (claim.Status != ClaimStatus.ReturningToCustomer)
         {
             throw new InvalidOperationException("Chỉ xác nhận khi cửa hàng đã gửi sản phẩm thay thế cho bạn.");
         }
 
-        ChangeStatus(claim, ClaimStatus.Completed, "Khách xác nhận đã nhận sản phẩm thay thế.", userId, actorName, byStaff: false, DateTime.UtcNow);
+        ChangeStatus(claim, ClaimStatus.Completed, "Khách xác nhận đã nhận sản phẩm thay thế.", requester.ActorId, actorName, byStaff: false, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _notificationService.NotifyStaffAsync(
@@ -355,10 +385,10 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
             cancellationToken);
     }
 
-    private async Task<WarrantyClaim> GetOwnClaimAsync(int claimId, string userId, CancellationToken cancellationToken)
+    private async Task<WarrantyClaim> GetOwnClaimAsync(int claimId, OrderRequester requester, CancellationToken cancellationToken)
     {
         var claim = await _claimRepository.GetDetailsAsync(claimId, cancellationToken);
-        return claim is null || claim.UserId != userId ? throw new KeyNotFoundException("Không tìm thấy yêu cầu.") : claim;
+        return claim is null || !requester.Owns(claim) ? throw new KeyNotFoundException("Không tìm thấy yêu cầu.") : claim;
     }
 
     #endregion
@@ -439,12 +469,12 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
 
             var fullNote = facts is null ? note : note is null ? facts : $"{facts} {note}";
             ChangeStatus(claim, decision.NextStatus, fullNote, actorUserId, actorName, byStaff: true, now);
-            return (claim.Id, claim.Code, claim.UserId, claim.Status, claim.Resolution, StaffMessage: fullNote);
+            return (claim.Id, claim.Code, claim.OrderId, claim.UserId, claim.Status, claim.Resolution, StaffMessage: fullNote);
         }, cancellationToken);
 
         // Only after the change is committed: tell the customer (in-site, real time).
         await _notificationService.NotifyClaimStatusChangedAsync(
-            changed.Id, changed.Code, changed.UserId, changed.Status, changed.Resolution,
+            changed.Id, changed.Code, changed.OrderId, changed.UserId, changed.Status, changed.Resolution,
             changed.StaffMessage, cancellationToken);
     }
 
@@ -457,34 +487,96 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task SendMessageAsync(
-        int claimId,
-        string actorUserId,
-        string actorName,
-        string message,
-        CancellationToken cancellationToken = default)
+    // ----- Automation (run by ClaimAutomationService) -----
+
+    /// <summary>Actor recorded in the history for automatic steps (not a user id; the column has no foreign key).</summary>
+    private const string SystemActorId = "system";
+    private const string SystemActorName = "Hệ thống";
+
+    /// <summary>
+    /// Claims waiting on the customer: remind once, then close. A shipped replacement the customer never confirmed
+    /// is completed automatically. Returns how many claims were changed.
+    /// </summary>
+    public async Task<int> RunAutomationAsync(CancellationToken cancellationToken = default)
     {
-        var claim = await _claimRepository.GetDetailsAsync(claimId, cancellationToken)
-            ?? throw new KeyNotFoundException("Không tìm thấy yêu cầu.");
-        if (ClaimDisplay.IsClosed(claim.Status))
+        var now = DateTime.UtcNow;
+        var claims = await _claimRepository.GetWaitingOnCustomerAsync(cancellationToken);
+        var changes = new List<(WarrantyClaim Claim, string Note)>();
+
+        foreach (var claim in claims)
         {
-            throw new InvalidOperationException("Yêu cầu đã đóng.");
+            var enteredAt = EnteredCurrentStatusAt(claim);
+            var waited = now - enteredAt;
+            var reminded = claim.History.Any(entry => entry.ActorUserId == SystemActorId
+                && entry.FromStatus == claim.Status && entry.ToStatus == claim.Status && entry.CreatedAt >= enteredAt);
+
+            string? note = null;
+            switch (claim.Status)
+            {
+                case ClaimStatus.ReturningToCustomer when waited >= ClaimAutomation.AutoCompleteAfter:
+                    note = $"Hệ thống tự hoàn tất: đã {ClaimAutomation.AutoCompleteAfter.Days} ngày kể từ khi gửi sản phẩm thay thế"
+                        + " mà khách chưa xác nhận đã nhận hàng.";
+                    ChangeStatus(claim, ClaimStatus.Completed, note, SystemActorId, SystemActorName, byStaff: true, now);
+                    break;
+                case ClaimStatus.NeedMoreInfo or ClaimStatus.Approved
+                    when waited >= ClaimAutomation.CloseAfter(claim.Status):
+                    note = claim.Status == ClaimStatus.NeedMoreInfo
+                        ? $"Hệ thống tự hủy: quá {ClaimAutomation.CloseAfter(claim.Status).Days} ngày khách chưa bổ sung minh chứng. Bạn có thể gửi yêu cầu mới nếu còn trong thời hạn."
+                        : $"Hệ thống tự hủy: quá {ClaimAutomation.CloseAfter(claim.Status).Days} ngày khách chưa gửi sản phẩm về cửa hàng. Bạn có thể gửi yêu cầu mới nếu còn trong thời hạn.";
+                    ChangeStatus(claim, ClaimStatus.Cancelled, note, SystemActorId, SystemActorName, byStaff: true, now);
+                    break;
+                case ClaimStatus.NeedMoreInfo or ClaimStatus.Approved
+                    when !reminded && waited >= ClaimAutomation.RemindAfter(claim.Status):
+                    var closeOn = ShopClock.ToLocal(enteredAt + ClaimAutomation.CloseAfter(claim.Status)).ToString("dd/MM/yyyy");
+                    note = claim.Status == ClaimStatus.NeedMoreInfo
+                        ? $"Nhắc: cửa hàng vẫn chờ bạn bổ sung minh chứng. Yêu cầu sẽ tự hủy ngày {closeOn} nếu chưa bổ sung."
+                        : $"Nhắc: cửa hàng vẫn chờ bạn gửi sản phẩm về. Yêu cầu sẽ tự hủy ngày {closeOn} nếu chưa gửi.";
+                    AddUpdate(claim, note, SystemActorId, SystemActorName, byStaff: true, now);
+                    break;
+            }
+
+            if (note is not null)
+            {
+                changes.Add((claim, note));
+            }
         }
 
-        var text = Limit(message, 2000) ?? throw new InvalidOperationException("Vui lòng nhập nội dung lời nhắn.");
-        AddUpdate(claim, text, actorUserId, actorName, byStaff: true, DateTime.UtcNow);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (changes.Count == 0)
+        {
+            return 0;
+        }
 
-        await _notificationService.NotifyClaimMessageAsync(claim.Id, claim.Code, claim.UserId, text, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        foreach (var (claim, note) in changes)
+        {
+            await _notificationService.NotifyClaimStatusChangedAsync(
+                claim.Id, claim.Code, claim.OrderId, claim.UserId, claim.Status, claim.Resolution, note, cancellationToken);
+        }
+
+        return changes.Count;
+    }
+
+    /// <summary>When the claim entered its current status (a shipped replacement counts from the shipment).</summary>
+    private static DateTime EnteredCurrentStatusAt(WarrantyClaim claim)
+    {
+        if (claim.Status == ClaimStatus.ReturningToCustomer && claim.OutboundShippedAt is { } shipped)
+        {
+            return shipped;
+        }
+
+        return claim.History
+            .Where(entry => entry.ToStatus == claim.Status && entry.FromStatus != entry.ToStatus)
+            .Select(entry => (DateTime?)entry.CreatedAt)
+            .Max() ?? claim.UpdatedAt;
     }
 
     public async Task<(string Path, string ContentType, string FileName)?> GetMediaFileAsync(
         int mediaId,
-        string? userId,
+        OrderRequester? requester,
         CancellationToken cancellationToken = default)
     {
         var media = await _claimRepository.GetMediaAsync(mediaId, cancellationToken);
-        if (media?.Claim is null || (userId is not null && media.Claim.UserId != userId))
+        if (media?.Claim is null || (requester is not null && !requester.Owns(media.Claim)))
         {
             return null;
         }
@@ -510,7 +602,9 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         ClaimStatus.Received when claim.Type == ClaimType.Warranty => [ClaimStatus.SentToBrand, ClaimStatus.ReturningToCustomer, ClaimStatus.Rejected],
         ClaimStatus.Received => [ClaimStatus.ReturningToCustomer, ClaimStatus.Rejected],
         ClaimStatus.SentToBrand => [ClaimStatus.ReturningToCustomer, ClaimStatus.Rejected],
-        ClaimStatus.ReturningToCustomer => [ClaimStatus.Completed],
+        // Staff only know the customer has the item when it was handed over at the shop; a shipped replacement
+        // is closed by the customer ("Đã nhận") or automatically (RunAutomationAsync).
+        ClaimStatus.ReturningToCustomer when ClaimDisplay.IsInPerson(claim.OutboundCarrier) => [ClaimStatus.Completed],
         _ => []
     };
 
@@ -627,7 +721,8 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         }
     }
 
-    private static DateTime DeliveredAt(Order order) => order.PaidAt ?? order.UpdatedAt;
+    /// <summary>Delivery time (claim windows start here); UpdatedAt only for rows inserted without DeliveredAt.</summary>
+    private static DateTime DeliveredAt(Order order) => order.DeliveredAt ?? order.UpdatedAt;
 
     /// <summary>
     /// Deadlines are inclusive local (Vietnam) dates: delivered on day D with N days → valid through the end of D + N.
@@ -801,7 +896,7 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
         DefectName = claim.DefectType is null ? string.Empty : $"{claim.DefectType.Code} – {claim.DefectType.Name}",
         Type = claim.Type,
         Status = claim.Status,
-        CustomerName = claim.User?.FullName ?? claim.User?.UserName,
+        CustomerName = claim.User?.FullName ?? claim.User?.UserName ?? claim.Order?.RecipientName,
         OrderCode = claim.Order?.OrderCode
     };
 
@@ -831,6 +926,8 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
             Description = claim.Description,
             SerialNumber = claim.SerialNumber,
             CustomerName = claim.User?.FullName ?? claim.Order?.RecipientName,
+            IsGuestClaim = claim.UserId is null,
+            CustomerEmail = claim.User?.Email ?? claim.Order?.CustomerEmail,
             CustomerAccountPhone = forStaff ? claim.User?.PhoneNumber ?? claim.User?.UserName : null,
             CustomerPhone = forStaff ? claim.Order?.RecipientPhone : null,
             Resolution = claim.Resolution,
@@ -870,7 +967,6 @@ public sealed class WarrantyClaimService : IWarrantyClaimService
             CanConfirmReceived = !forStaff && claim.Status == ClaimStatus.ReturningToCustomer,
             AllowedNextStatuses = forStaff ? AllowedNextStatuses(claim) : [],
             ItemAtShop = ItemAtShop(claim),
-            CanMessage = forStaff && !ClaimDisplay.IsClosed(claim.Status),
             AvailableStock = item.ProductVariant?.StockQuantity ?? 0,
             Limits = _mediaStorage.Limits
         };

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using PopPop.Data.Entities;
+using PopPop.Services.Interfaces;
 
 namespace PopPop.Areas.Identity.Pages.Account;
 
@@ -14,16 +15,20 @@ public class ConfirmEmailModel : PageModel
 {
     private readonly UserManager<User> _userManager;
     private readonly ILogger<ConfirmEmailModel> _logger;
+    private readonly IOrderService _orderService;
 
-    public ConfirmEmailModel(UserManager<User> userManager, ILogger<ConfirmEmailModel> logger)
+    public ConfirmEmailModel(UserManager<User> userManager, ILogger<ConfirmEmailModel> logger, IOrderService orderService)
     {
         _userManager = userManager;
         _logger = logger;
+        _orderService = orderService;
     }
 
     public bool Succeeded { get; private set; }
     public bool AlreadyConfirmed { get; private set; }
     public string? Email { get; private set; }
+    /// <summary>Guest orders placed earlier with this email that now belong to the account.</summary>
+    public int AttachedOrders { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(string? userId, string? code)
     {
@@ -60,6 +65,12 @@ public class ConfirmEmailModel : PageModel
         if (Succeeded)
         {
             _logger.LogInformation("User {UserId} confirmed their email.", user.Id);
+
+            // The email is proven now: earlier guest orders with it (and their warranty claims) move to this customer account.
+            if (!await _userManager.IsInRoleAsync(user, "Admin") && !await _userManager.IsInRoleAsync(user, "Staff"))
+            {
+                AttachedOrders = await _orderService.AttachGuestOrdersAsync(user.Id, user.Email, HttpContext.RequestAborted);
+            }
         }
 
         return Page();

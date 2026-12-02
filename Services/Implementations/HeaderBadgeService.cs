@@ -69,6 +69,15 @@ public sealed class HeaderBadgeService(IDbContextFactory<PopPopDbContext> dbFact
         };
     }
 
+    public async Task<int> GetGuestCartQuantityAsync(string guestToken, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);
+        return await db.CartItems
+            .Where(item => item.Cart!.GuestToken == guestToken)
+            .Select(item => (int?)item.Quantity)
+            .SumAsync(cancellationToken) ?? 0;
+    }
+
     public async Task<StaffBadges> GetStaffBadgesAsync(string userId, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);

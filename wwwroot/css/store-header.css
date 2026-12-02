@@ -239,14 +239,29 @@
     white-space: nowrap;
 }
 
+/* "/" shortcut hint: a fixed 20px square centred in the pill, so it never pushes the text or sits low. */
 .store-header__search kbd {
+    align-items: center;
     background: #fff;
     border: 1px solid #e3e5e8;
     border-radius: 5px;
     box-shadow: none;
     color: var(--header-muted);
+    display: inline-flex;
+    flex-shrink: 0;
+    font-family: inherit;
     font-size: 11px;
-    padding: 1px 6px;
+    font-weight: 600;
+    height: 20px;
+    justify-content: center;
+    line-height: 1;
+    margin: 0;
+    min-width: 20px;
+    padding: 0 5px;
+}
+
+.store-header__search .lnr {
+    flex-shrink: 0;
 }
 
 .store-header__icon {
@@ -444,16 +459,50 @@
 .store-header__toggler[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
 .store-header__toggler[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
+/* Menu labels never break onto two lines. */
+.store-header .store-header__links .nav-link {
+    white-space: nowrap;
+}
+
+.store-header__phone-only {
+    display: none;
+}
+
+/* 992-1199px: the full bar is tight, so links get narrower padding and the search pill drops the "/" hint. */
 @media (max-width: 1199px) {
+    .store-header__bar {
+        gap: 0 12px;
+    }
+
+    .store-header .store-header__links {
+        gap: 0;
+    }
+
+    .store-header .store-header__links .nav-link {
+        padding: 8px 9px;
+    }
+
     .store-header__search {
-        width: 190px;
+        width: 170px;
+    }
+
+    .store-header__search kbd {
+        display: none;
+    }
+
+    .store-header__actions {
+        gap: 2px;
     }
 }
 
 @media (max-width: 991px) {
-    .store-header__bar {
+    /* Bootstrap's ".navbar-expand-lg > .container" drops the side padding below 992px, which glued the
+       logo and the menu button to the screen edges. */
+    .store-header .store-header__bar {
         gap: 0 8px;
         min-height: 58px;
+        padding-left: 15px;
+        padding-right: 15px;
     }
 
     .store-header__brand img {
@@ -520,6 +569,49 @@
     .store-header__login {
         border: 0;
         padding: 0 8px;
+    }
+}
+
+/* Phones: the icon row must fit next to the logo, so the guest order-lookup icon moves into the menu
+   and the icons get a little narrower. */
+@media (max-width: 575px) {
+    .store-header__bar {
+        flex-wrap: wrap;
+        gap: 0 4px;
+    }
+
+    .store-header__brand {
+        flex-shrink: 1;
+        min-width: 0;
+    }
+
+    .store-header__brand img {
+        max-height: 26px;
+        max-width: 100%;
+    }
+
+    .store-header__lookup {
+        display: none;
+    }
+
+    .store-header__phone-only {
+        display: list-item;
+    }
+
+    .store-header__icon,
+    .store-header__search,
+    .store-header__toggler {
+        height: 38px;
+        width: 36px;
+    }
+
+    .store-header__icon {
+        font-size: 18px;
+    }
+
+    .store-header__login {
+        height: 38px;
+        padding: 0 6px;
     }
 }
 

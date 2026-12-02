@@ -21,6 +21,13 @@
                     <text>Xác thực thành công! Tài khoản <strong>@Model.Email</strong> đã được kích hoạt.</text>
                 }
             </div>
+            @if (Model.AttachedOrders > 0)
+            {
+                <div class="alert alert-info" role="status">
+                    @Model.AttachedOrders đơn hàng bạn đã đặt trước đây bằng email này (không cần tài khoản) đã được chuyển vào tài khoản,
+                    cùng các yêu cầu bảo hành của đơn. Đăng nhập để xem ở mục Đơn hàng của tôi.
+                </div>
+            }
             <a class="w-100 btn btn-lg btn-primary" asp-page="./Login">Đăng nhập ngay</a>
         }
         else

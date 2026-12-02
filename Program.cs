@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using System.Security.Claims;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using PopPop.Data;
@@ -49,6 +50,12 @@ builder.Services.AddIdentity<User, Role>(options =>
 builder.Services.Configure<PopPop.Models.SmtpOptions>(builder.Configuration.GetSection(PopPop.Models.SmtpOptions.SectionName));
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IAccountEmailService, AccountEmailService>();
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddHostedService<EmailQueueService>();
+builder.Services.AddScoped<ICustomerMailer, CustomerMailer>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IGuestOrderLinks, GuestOrderLinks>();
+builder.Services.AddScoped<IOrderAccessService, OrderAccessService>();
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeAreaFolder("Identity", "/Account/Manage");
@@ -72,9 +79,54 @@ builder.Services.ConfigureApplicationCookie(options =>
         context.Response.Redirect(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(loginPath, "ReturnUrl", returnUrl));
         return Task.CompletedTask;
     };
+    // A visitor who filled a cart before signing in keeps it: the pp_cart guest cart moves into the account cart.
+    options.Events.OnSignedIn = async context =>
+    {
+        var guestToken = PopPop.Models.GuestCartCookie.Read(context.HttpContext);
+        if (guestToken is null)
+        {
+            return;
+        }
+
+        var principal = context.Principal;
+        var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrEmpty(userId) && principal!.IsInRole("Admin") == false && principal.IsInRole("Staff") == false)
+        {
+            var cartService = context.HttpContext.RequestServices.GetRequiredService<ICartService>();
+            try
+            {
+                await cartService.MergeGuestCartAsync(guestToken, userId, context.HttpContext.RequestAborted);
+            }
+            catch (Exception exception)
+            {
+                context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>()
+                    .LogWarning(exception, "Could not merge the guest cart into the cart of user {UserId}", userId);
+                return;
+            }
+        }
+
+        PopPop.Models.GuestCartCookie.Delete(context.HttpContext);
+    };
 });
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+
+// Guest checkout and order lookup are open to anyone: limit them per IP (accounts are not limited).
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(PopPop.Models.RateLimits.Guest, context =>
+        context.User.Identity?.IsAuthenticated == true
+            ? System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("account")
+            : System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+    options.OnRejected = async (rejected, cancellationToken) =>
+    {
+        rejected.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await rejected.HttpContext.Response.WriteAsync("Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút.", cancellationToken);
+    };
+});
 
 // CORS configuration
 var corsAllowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -136,6 +188,8 @@ builder.Services.AddScoped<IHeaderBadgeService, HeaderBadgeService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IVnPayPaymentService, VnPayPaymentService>();
 builder.Services.AddHostedService<OnlinePaymentExpiryService>();
+builder.Services.AddHostedService<ClaimAutomationService>();
+builder.Services.AddHostedService<GuestCartCleanupService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IProductManagementService, ProductManagementService>();
 builder.Services.AddSingleton<IProductImageStorage, ProductImageStorage>();
@@ -171,6 +225,7 @@ app.UseAuthentication();
 // Accounts whose password was set by an admin (new staff, password reset) must choose their own first.
 app.UseMiddleware<PopPop.Middleware.ForcePasswordChangeMiddleware>();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

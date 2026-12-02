@@ -7,7 +7,7 @@
     var area = ViewData["Area"] as string ?? "Staff";
     var returnUrl = $"{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
     var statuses = Enum.GetValues<OrderStatus>();
-    var selectable = Model.Orders.Count(order => order.NextStatus.HasValue && !order.AwaitingOnlinePayment);
+    var selectable = Model.Orders.Count(order => order.NextStatus.HasValue && !order.AwaitingCustomer);
 }
 <div data-live-region="orders">
 <div class="admin-page-heading">
@@ -111,8 +111,8 @@
                         }
                         @foreach (var order in group)
                         {
-                            var canAdvance = order.NextStatus.HasValue && !order.AwaitingOnlinePayment;
-                            <tr class="@(order.AwaitingOnlinePayment ? "is-muted" : string.Empty)">
+                            var canAdvance = order.NextStatus.HasValue && !order.AwaitingCustomer;
+                            <tr class="@(order.AwaitingCustomer ? "is-muted" : string.Empty)">
                                 <td class="admin-table__check">
                                     @if (canAdvance)
                                     {
@@ -126,7 +126,7 @@
                                            title="@order.UnreadMessages tin nhắn mới của khách"><i class="fa fa-comment"></i>@order.UnreadMessages</a>
                                     }
                                 </td>
-                                <td>@order.CustomerName<div class="admin-stat-note">@order.CustomerPhone</div></td>
+                                <td>@order.CustomerName<div class="admin-stat-note">@order.CustomerPhone@(order.IsGuestOrder ? " · khách vãng lai" : string.Empty)</div></td>
                                 <td>@ShopClock.ToLocal(order.CreatedAt).ToString("dd/MM HH:mm")<div class="admin-stat-note">@OrderDisplay.Ago(order.CreatedAt)</div></td>
                                 <td>
                                     @if (order.PaymentStatus == PaymentStatus.RefundPending)
@@ -140,6 +140,10 @@
                                     else if (order.PaymentStatus == PaymentStatus.Paid)
                                     {
                                         <span class="admin-pay is-paid"><i class="fa fa-check"></i>@(order.PaymentMethod == PaymentMethod.VnPay ? "VNPAY" : "COD") · Đã thu</span>
+                                    }
+                                    else if (order.AwaitingEmailConfirmation)
+                                    {
+                                        <span class="admin-pay is-waiting"><i class="fa fa-envelope-o"></i>COD · Chờ khách xác nhận email</span>
                                     }
                                     else if (order.AwaitingOnlinePayment)
                                     {

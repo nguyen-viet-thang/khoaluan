@@ -26,7 +26,14 @@
 
 <section class="section_gap" data-live-region="orders" data-live-id="@Model.Id">
     <div class="container">
-        <a asp-controller="Orders" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Đơn hàng của tôi</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a asp-controller="Orders" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Đơn hàng của tôi</a>
+        }
+        else
+        {
+            <a asp-controller="Orders" asp-action="Lookup" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Tra cứu đơn hàng</a>
+        }
         @if (TempData["OrderSuccess"] is string orderSuccess)
         {
             <div class="alert alert-success" role="alert">@orderSuccess</div>
@@ -38,6 +45,32 @@
         <div class="alert @(Model.Status == OrderStatus.Cancelled ? "alert-danger" : "alert-info")" role="status">
             Đơn hàng <strong>@Model.OrderCode</strong> — <strong>@statusText</strong>
         </div>
+
+        @if (Model.EmailConfirmationDeadline is { } confirmDeadline)
+        {
+            <div class="alert alert-warning order-confirm-card" role="alert">
+                <strong><i class="fa fa-envelope-o" aria-hidden="true"></i> Đơn hàng chờ bạn xác nhận qua email</strong>
+                <p class="mb-2">
+                    Chúng tôi đã gửi email tới <strong>@Model.CustomerEmail</strong>. Hãy bấm <em>Xác nhận đơn hàng</em> trong email trước
+                    <strong>@PopPop.Services.Implementations.ShopClock.ToLocal(confirmDeadline).ToString("HH:mm dd/MM")</strong>;
+                    quá hạn, đơn sẽ tự hủy và sản phẩm được trả lại kho. Cửa hàng chỉ xử lý đơn sau khi bạn xác nhận.
+                </p>
+                <form asp-controller="Orders" asp-action="Lookup" method="post" class="d-inline">
+                    <input type="hidden" name="OrderCode" value="@Model.OrderCode" />
+                    <input type="hidden" name="Email" value="@Model.CustomerEmail" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fa fa-refresh" aria-hidden="true"></i> Gửi lại email xác nhận</button>
+                </form>
+            </div>
+        }
+        else if (Model.IsGuestOrder)
+        {
+            <div class="alert alert-light border order-guest-card" role="note">
+                <i class="fa fa-user-circle-o" aria-hidden="true"></i>
+                Đơn đặt không cần tài khoản, email liên hệ <strong>@Model.CustomerEmail</strong>. Mọi thay đổi của đơn được gửi về email này;
+                bạn có thể xem lại đơn bất cứ lúc nào ở mục <a asp-controller="Orders" asp-action="Lookup">Tra cứu đơn hàng</a>.
+                Sản phẩm lỗi có thể gửi yêu cầu bảo hành ngay trên trang này; cần hỗ trợ khác, vui lòng gọi điện cho cửa hàng.
+            </div>
+        }
 
         @if (Model.PaymentDeadline is { } paymentDeadline)
         {
@@ -74,6 +107,10 @@
                 @if (Model.PaidAt.HasValue)
                 {
                     <p><strong>Thanh toán lúc:</strong> @Model.PaidAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                }
+                @if (Model.DeliveredAt.HasValue)
+                {
+                    <p><strong>Giao hàng lúc:</strong> @Model.DeliveredAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 }
                 @if (Model.PaymentStatus == PaymentStatus.RefundPending)
                 {

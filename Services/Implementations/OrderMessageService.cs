@@ -51,6 +51,11 @@ public sealed class OrderMessageService(
     {
         var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
             ?? throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
+        if (order.UserId is null)
+        {
+            throw new InvalidOperationException("Đơn của khách không có tài khoản nên không nhắn tin được. Vui lòng gọi điện cho khách.");
+        }
+
         await SaveAsync(order, staffUserId, fromStaff: true, body, cancellationToken);
     }
 
@@ -82,7 +87,7 @@ public sealed class OrderMessageService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         // After commit; never fails the send (NotificationService logs its own problems).
-        await notificationService.NotifyOrderMessageAsync(order.Id, order.OrderCode, order.UserId, fromStaff, text, cancellationToken);
+        await notificationService.NotifyOrderMessageAsync(order.Id, order.OrderCode, order.UserId!, fromStaff, text, cancellationToken);
     }
 
     private static OrderChatMessageViewModel ToViewModel(OrderMessage message, bool viewerIsStaff) => new()

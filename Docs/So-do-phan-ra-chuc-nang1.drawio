@@ -281,6 +281,16 @@
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="cn70" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=left;spacingLeft=6;spacingRight=4;fontFamily=Times New Roman;" value="4.5. Thanh toán trực tuyến qua VNPAY" vertex="1">
+          <mxGeometry height="56" width="170" x="695" y="538" as="geometry" />
+        </mxCell>
+        <mxCell id="e-cn70" edge="1" parent="1" source="g4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#000000;exitX=0.0778;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="cn70">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="679" y="566" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="g5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#000000;fontStyle=1;fontSize=14;fontFamily=Times New Roman;" value="5. Xử lý đơn hàng" vertex="1">
           <mxGeometry height="64" width="180" x="880" y="170" as="geometry" />
         </mxCell>

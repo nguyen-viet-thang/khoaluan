@@ -1,11 +1,11 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PopPop.Models;
 using PopPop.Services.Interfaces;
 
 namespace PopPop.Controllers;
 
-[Authorize]
+/// <summary>Cart for both customers (account cart) and signed-out visitors (cart kept by the pp_cart cookie).</summary>
 public class CartController : Controller
 {
     private readonly ICartService _cartService;
@@ -18,7 +18,8 @@ public class CartController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var cart = await _cartService.GetCartAsync(GetUserId(), cancellationToken);
+        var cart = await _cartService.GetCartAsync(CurrentOwner(), cancellationToken);
+        ViewBag.IsGuest = !IsSignedIn;
         return View(cart);
     }
 
@@ -28,7 +29,7 @@ public class CartController : Controller
     {
         try
         {
-            await _cartService.AddItemAsync(GetUserId(), productVariantId, quantity, cancellationToken);
+            await _cartService.AddItemAsync(CurrentOwner(issueGuestToken: true), productVariantId, quantity, cancellationToken);
             TempData["CartSuccess"] = "Đã thêm sản phẩm vào giỏ hàng.";
         }
         catch (InvalidOperationException exception)
@@ -45,7 +46,7 @@ public class CartController : Controller
     {
         try
         {
-            var updated = await _cartService.UpdateQuantityAsync(GetUserId(), cartItemId, quantity, cancellationToken);
+            var updated = await _cartService.UpdateQuantityAsync(CurrentOwner(), cartItemId, quantity, cancellationToken);
             if (!updated)
             {
                 TempData["CartError"] = "Không tìm thấy sản phẩm trong giỏ hàng.";
@@ -63,16 +64,25 @@ public class CartController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Remove(int cartItemId, CancellationToken cancellationToken)
     {
-        var removed = await _cartService.RemoveItemAsync(GetUserId(), cartItemId, cancellationToken);
+        var removed = await _cartService.RemoveItemAsync(CurrentOwner(), cartItemId, cancellationToken);
         TempData[removed ? "CartSuccess" : "CartError"] = removed
             ? "Đã xóa sản phẩm khỏi giỏ hàng."
             : "Không tìm thấy sản phẩm trong giỏ hàng.";
         return RedirectToAction(nameof(Index));
     }
 
-    private string GetUserId()
+    private bool IsSignedIn => User.Identity?.IsAuthenticated == true;
+
+    private CartOwner CurrentOwner(bool issueGuestToken = false)
     {
-        return User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? throw new InvalidOperationException("Không xác định được tài khoản hiện tại.");
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (IsSignedIn && !string.IsNullOrEmpty(userId))
+        {
+            return CartOwner.ForUser(userId);
+        }
+
+        return CartOwner.ForGuest(issueGuestToken
+            ? GuestCartCookie.GetOrIssue(HttpContext)
+            : GuestCartCookie.Read(HttpContext));
     }
 }

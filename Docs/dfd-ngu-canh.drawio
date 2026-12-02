@@ -400,7 +400,7 @@
         <mxCell id="l4" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Sản phẩm, số lượng thêm vào giỏ hàng" vertex="1">
           <mxGeometry height="29" width="426" x="369.9" y="149.5" as="geometry" />
         </mxCell>
-        <mxCell id="l5" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Thông tin giao hàng, yêu cầu đặt hàng (COD)" vertex="1">
+        <mxCell id="l5" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Thông tin giao hàng, đặt hàng (COD / VNPAY)" vertex="1">
           <mxGeometry height="29" width="508" x="313.7" y="185.5" as="geometry" />
         </mxCell>
         <mxCell id="l6" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Yêu cầu hủy đơn hàng" vertex="1">
@@ -418,7 +418,7 @@
         <mxCell id="l10" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Giỏ hàng, tạm tính, phí vận chuyển" vertex="1">
           <mxGeometry height="29" width="403" x="203" y="510" as="geometry" />
         </mxCell>
-        <mxCell id="l11" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Chi tiết, lịch sử và trạng thái đơn hàng" vertex="1">
+        <mxCell id="l11" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Chi tiết, trạng thái đơn hàng, thanh toán" vertex="1">
           <mxGeometry height="29" width="473" x="187.7" y="473.9" as="geometry" />
         </mxCell>
         <mxCell id="l12" parent="1" style="text;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=22;fontFamily=Times New Roman;" value="Tiến trình yêu cầu bảo hành, lời nhắn cửa hàng" vertex="1">

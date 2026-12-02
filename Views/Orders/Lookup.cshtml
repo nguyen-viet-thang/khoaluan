@@ -1,0 +1,48 @@
+@model PopPop.Models.OrderLookupViewModel
+
+@{
+    ViewData["Title"] = "Tra cứu đơn hàng";
+}
+
+<section class="section_gap">
+    <div class="container" style="max-width:560px">
+        <h1 class="h3 mb-2">Tra cứu đơn hàng</h1>
+        <p class="text-muted">
+            Dành cho đơn đặt <strong>không cần tài khoản</strong>. Nhập mã đơn (ví dụ PP-261202-ABC123) và email đã dùng khi đặt hàng,
+            chúng tôi sẽ gửi liên kết xem đơn vào email đó.
+        </p>
+
+        @if (TempData["LookupError"] is string lookupError)
+        {
+            <div class="alert alert-warning" role="alert">@lookupError</div>
+        }
+
+        @if (Model.Sent)
+        {
+            <div class="alert alert-success" role="status">
+                Nếu mã đơn và email khớp với một đơn hàng, chúng tôi đã gửi liên kết xem đơn vào email <strong>@Model.Email</strong>
+                (hiệu lực 30 phút; đơn chưa xác nhận sẽ nhận lại email xác nhận). Hãy kiểm tra cả thư mục Spam.
+            </div>
+        }
+
+        <form asp-action="Lookup" method="post" class="contact_form">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="OrderCode"></label>
+                <input asp-for="OrderCode" class="form-control" placeholder="PP-..." autocomplete="off" style="text-transform:uppercase" />
+                <span asp-validation-for="OrderCode" class="text-danger"></span>
+            </div>
+            <div class="form-group">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="email" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <button type="submit" class="primary-btn"><i class="fa fa-search" aria-hidden="true"></i> Gửi liên kết xem đơn</button>
+        </form>
+
+        <p class="text-muted mt-4 mb-0">
+            Có tài khoản? <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Index", "Orders")">Đăng nhập</a>
+            để xem tất cả đơn hàng của bạn.
+        </p>
+    </div>
+</section>

@@ -2,8 +2,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Text.Json;
-using System.Globalization;
 using PopPop.Data.Entities;
 using PopPop.Data.Entities.Enums;
 using PopPop.Models;
@@ -11,6 +11,11 @@ using PopPop.Services.Interfaces;
 
 namespace PopPop.Controllers;
 
+/// <summary>
+/// Customer orders. Checkout, the order page and its actions (pay, switch to COD, cancel) also work without an
+/// account: a guest reaches their order from the browser that placed it or from a link mailed to the order email
+/// (<see cref="IOrderAccessService"/>). Order history and the support chat need an account.
+/// </summary>
 [Authorize]
 public class OrdersController : Controller
 {
@@ -21,6 +26,8 @@ public class OrdersController : Controller
     private readonly IVnPayPaymentService _vnPayPaymentService;
     private readonly IOrderMessageService _messageService;
     private readonly ICustomerAddressService _addressService;
+    private readonly IOrderAccessService _access;
+    private readonly IGuestOrderLinks _links;
 
     public OrdersController(
         ICartService cartService,
@@ -29,7 +36,9 @@ public class OrdersController : Controller
         IWarrantyClaimService claimService,
         IVnPayPaymentService vnPayPaymentService,
         IOrderMessageService messageService,
-        ICustomerAddressService addressService)
+        ICustomerAddressService addressService,
+        IOrderAccessService access,
+        IGuestOrderLinks links)
     {
         _addressService = addressService;
         _messageService = messageService;
@@ -38,6 +47,8 @@ public class OrdersController : Controller
         _userManager = userManager;
         _claimService = claimService;
         _vnPayPaymentService = vnPayPaymentService;
+        _access = access;
+        _links = links;
     }
 
     [HttpGet]
@@ -53,6 +64,7 @@ public class OrdersController : Controller
         return View(orders);
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Checkout(CancellationToken cancellationToken)
     {
@@ -64,6 +76,12 @@ public class OrdersController : Controller
                 ? "Giỏ hàng đang trống."
                 : "Tồn kho đã thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt hàng.";
             return RedirectToAction("Index", "Cart");
+        }
+
+        if (model.IsGuest)
+        {
+            model.SaveAddress = false;
+            return View(model);
         }
 
         // Save the customer retyping: default saved address, else the last delivery details, else the profile.
@@ -86,10 +104,22 @@ public class OrdersController : Controller
         return View(model);
     }
 
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RateLimits.Guest)]
     public async Task<IActionResult> Checkout(CheckoutViewModel model, CancellationToken cancellationToken)
     {
+        model.IsGuest = !IsSignedIn;
+        if (model.IsGuest)
+        {
+            model.SaveAddress = false;
+            if (string.IsNullOrWhiteSpace(model.CustomerEmail))
+            {
+                ModelState.AddModelError(nameof(model.CustomerEmail), "Vui lòng nhập email để nhận xác nhận và theo dõi đơn hàng.");
+            }
+        }
+
         if (model.PaymentMethod == PaymentMethod.VnPay && !_vnPayPaymentService.IsConfigured)
         {
             ModelState.AddModelError(nameof(model.PaymentMethod), "Cổng VNPAY tạm thời không khả dụng, vui lòng chọn thanh toán khi nhận hàng.");
@@ -99,8 +129,14 @@ public class OrdersController : Controller
         {
             try
             {
-                var order = await _orderService.PlaceOrderAsync(GetUserId(), model, model.PaymentMethod, cancellationToken);
-                if (model.SaveAddress)
+                var order = await _orderService.PlaceOrderAsync(
+                    CurrentCartOwner(), model.IsGuest ? model.CustomerEmail : null, model, model.PaymentMethod, cancellationToken);
+                if (model.IsGuest)
+                {
+                    // This browser placed the order: it may open it right away (the email link works anywhere).
+                    _access.GrantGuest(order.OrderId);
+                }
+                else if (model.SaveAddress)
                 {
                     var (latitude, longitude) = Coordinates.Parse(model.Latitude, model.Longitude);
                     await _addressService.SaveFromCheckoutAsync(GetUserId(), model.RecipientName, model.RecipientPhone,
@@ -112,7 +148,10 @@ public class OrdersController : Controller
                     return RedirectToAction(nameof(Pay), new { id = order.OrderId });
                 }
 
-                TempData["OrderSuccess"] = "Đặt hàng thành công! Cửa hàng sẽ liên hệ xác nhận đơn trong thời gian sớm nhất.";
+                TempData["OrderSuccess"] = model.IsGuest
+                    ? $"Đã nhận đơn hàng! Vui lòng mở email {model.CustomerEmail!.Trim()} và bấm \"Xác nhận đơn hàng\" "
+                        + $"trong {(int)_vnPayPaymentService.PaymentTimeout.TotalMinutes} phút, cửa hàng sẽ xử lý đơn ngay sau đó."
+                    : "Đặt hàng thành công! Cửa hàng sẽ liên hệ xác nhận đơn trong thời gian sớm nhất.";
                 return RedirectToAction(nameof(Details), new { id = order.OrderId });
             }
             catch (InvalidOperationException exception)
@@ -125,13 +164,14 @@ public class OrdersController : Controller
         return View(model);
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Pay(int id, CancellationToken cancellationToken)
     {
-        var order = await _orderService.GetDetailsForUserAsync(id, GetUserId(), cancellationToken);
+        var order = await GetCustomerOrderAsync(id, cancellationToken);
         if (order is null)
         {
-            return NotFound();
+            return NoAccess();
         }
 
         if (order.PaymentStatus == PaymentStatus.Paid)
@@ -173,16 +213,15 @@ public class OrdersController : Controller
         if (!callback.IsValid)
         {
             TempData["OrderError"] = "Không thể xác thực kết quả trả về từ VNPAY. Nếu tài khoản đã bị trừ tiền, vui lòng liên hệ cửa hàng.";
-            return RedirectToAction(nameof(Index));
+            return IsSignedIn ? RedirectToAction(nameof(Index)) : RedirectToAction(nameof(Lookup));
         }
 
         var resultCode = await _orderService.ProcessVnPayNotificationAsync(
             callback.OrderId, callback.Amount, callback.Succeeded, callback.TransactionNo, cancellationToken);
 
-        // The return URL is anonymous (the sign-in cookie may be missing after the gateway round trip).
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var paidOrder = userId is not null && callback.Succeeded && resultCode is "00" or "02"
-            ? await _orderService.GetDetailsForUserAsync(callback.OrderId, userId, cancellationToken)
+        // The return URL is anonymous (the sign-in / guest cookie may be missing after the gateway round trip).
+        var paidOrder = callback.Succeeded && resultCode is "00" or "02"
+            ? await GetCustomerOrderAsync(callback.OrderId, cancellationToken)
             : null;
         if (paidOrder?.PaymentStatus is PaymentStatus.RefundPending or PaymentStatus.Refunded)
         {
@@ -226,18 +265,26 @@ public class OrdersController : Controller
         return VnPayIpnResponse(resultCode);
     }
 
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SwitchToCod(int id, CancellationToken cancellationToken)
     {
+        if (_access.For(id) is not { } requester)
+        {
+            return NoAccess();
+        }
+
         try
         {
-            await _orderService.SwitchToCashOnDeliveryAsync(id, GetUserId(), cancellationToken);
-            TempData["OrderSuccess"] = "Đã chuyển sang thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ xác nhận đơn sớm nhất.";
+            await _orderService.SwitchToCashOnDeliveryAsync(id, requester, cancellationToken);
+            TempData["OrderSuccess"] = requester.UserId is null
+                ? "Đã chuyển sang thanh toán khi nhận hàng (COD). Vui lòng mở email và bấm \"Xác nhận đơn hàng\" để cửa hàng xử lý đơn."
+                : "Đã chuyển sang thanh toán khi nhận hàng (COD). Cửa hàng sẽ liên hệ xác nhận đơn sớm nhất.";
         }
         catch (KeyNotFoundException)
         {
-            return NotFound();
+            return NoAccess();
         }
         catch (InvalidOperationException exception)
         {
@@ -247,34 +294,46 @@ public class OrdersController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
-        var order = await _orderService.GetDetailsForUserAsync(id, GetUserId(), cancellationToken);
+        var order = await GetCustomerOrderAsync(id, cancellationToken);
         if (order is null)
         {
-            return NotFound();
+            return NoAccess();
         }
 
-        order.Claims = await _claimService.GetForCustomerAsync(GetUserId(), id, cancellationToken);
-        order.Chat = await BuildChatAsync(id, cancellationToken);
+        // Guests can file warranty claims too; the support chat belongs to an account.
+        order.Claims = await _claimService.GetForCustomerAsync(_access.For(id)!, id, cancellationToken);
+        if (!order.IsGuestOrder)
+        {
+            order.Chat = await BuildChatAsync(id, cancellationToken);
+        }
+
         return View(order);
     }
 
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id, string? reason, CancellationToken cancellationToken)
     {
+        if (_access.For(id) is not { } requester)
+        {
+            return NoAccess();
+        }
+
         try
         {
-            var refundPending = await _orderService.CancelByCustomerAsync(id, GetUserId(), reason, cancellationToken);
+            var refundPending = await _orderService.CancelByCustomerAsync(id, requester, reason, cancellationToken);
             TempData["OrderSuccess"] = refundPending
                 ? "Đã hủy đơn hàng. Vì bạn đã thanh toán qua VNPAY, cửa hàng sẽ hoàn lại toàn bộ số tiền và thông báo cho bạn khi hoàn xong."
                 : "Đã hủy đơn hàng.";
         }
         catch (KeyNotFoundException)
         {
-            return NotFound();
+            return NoAccess();
         }
         catch (InvalidOperationException exception)
         {
@@ -282,6 +341,117 @@ public class OrdersController : Controller
         }
 
         return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Signed link from an order email or the order lookup: lets this browser open the guest order.</summary>
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult Access(int id, string? t)
+    {
+        if (!_links.TryReadView(t, out var orderId) || orderId != id)
+        {
+            TempData["LookupError"] = "Liên kết xem đơn hàng không hợp lệ hoặc đã hết hạn. Vui lòng tra cứu lại để nhận liên kết mới.";
+            return RedirectToAction(nameof(Lookup));
+        }
+
+        _access.GrantGuest(id);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Page opened from the "confirm your order" email of a guest cash-on-delivery order.</summary>
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> Confirm(int id, string? t, CancellationToken cancellationToken)
+    {
+        if (!_links.TryReadConfirm(t, out var orderId) || orderId != id)
+        {
+            TempData["LookupError"] = "Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Nếu đơn chưa bị hủy, hãy tra cứu đơn để nhận lại email xác nhận.";
+            return RedirectToAction(nameof(Lookup));
+        }
+
+        _access.GrantGuest(id);
+        var order = await GetCustomerOrderAsync(id, cancellationToken);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        if (!order.AwaitingEmailConfirmation)
+        {
+            if (order.Status == OrderStatus.Cancelled)
+            {
+                TempData["OrderError"] = "Đơn hàng đã bị hủy nên không cần xác nhận nữa.";
+            }
+            else
+            {
+                TempData["OrderSuccess"] = "Đơn hàng đã được xác nhận trước đó.";
+            }
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        ViewBag.ConfirmToken = t;
+        return View(order);
+    }
+
+    /// <summary>
+    /// The guest presses "Xác nhận đơn hàng" (a POST, so mail scanners that open links do not confirm orders).
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [ActionName(nameof(Confirm))]
+    public async Task<IActionResult> ConfirmPost(int id, string? t, CancellationToken cancellationToken)
+    {
+        if (!_links.TryReadConfirm(t, out var orderId) || orderId != id)
+        {
+            TempData["LookupError"] = "Liên kết xác nhận không hợp lệ hoặc đã hết hạn.";
+            return RedirectToAction(nameof(Lookup));
+        }
+
+        _access.GrantGuest(id);
+        var result = await _orderService.ConfirmGuestOrderAsync(id, cancellationToken);
+        switch (result)
+        {
+            case GuestConfirmResult.Confirmed:
+                TempData["OrderSuccess"] = "Cảm ơn bạn! Đơn hàng đã được xác nhận, cửa hàng sẽ chuẩn bị và giao hàng sớm nhất.";
+                break;
+            case GuestConfirmResult.AlreadyConfirmed:
+                TempData["OrderSuccess"] = "Đơn hàng đã được xác nhận trước đó.";
+                break;
+            case GuestConfirmResult.Cancelled:
+                TempData["OrderError"] = "Đơn hàng đã bị hủy (quá hạn xác nhận hoặc bạn đã hủy). Bạn có thể đặt lại đơn mới.";
+                break;
+            default:
+                return NotFound();
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>Order lookup for guests: order code + email, answered by email only (never reveals whether it exists).</summary>
+    [AllowAnonymous]
+    [HttpGet("/tra-cuu-don")]
+    public IActionResult Lookup() => View(new OrderLookupViewModel());
+
+    [AllowAnonymous]
+    [HttpPost("/tra-cuu-don")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RateLimits.Guest)]
+    public async Task<IActionResult> Lookup(OrderLookupViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (await _orderService.FindGuestOrderIdAsync(model.OrderCode, model.Email, cancellationToken) is { } orderId)
+        {
+            await _orderService.SendGuestOrderLinkAsync(orderId, cancellationToken);
+        }
+
+        model.Sent = true;
+        return View(model);
     }
 
     /// <summary>Support thread only (live refresh after "OrderMessageReceived").</summary>
@@ -343,16 +513,41 @@ public class OrdersController : Controller
         };
     }
 
+    private async Task<OrderDetailsViewModel?> GetCustomerOrderAsync(int id, CancellationToken cancellationToken) =>
+        _access.For(id) is { } requester
+            ? await _orderService.GetDetailsForCustomerAsync(id, requester, cancellationToken)
+            : null;
+
+    /// <summary>Signed-in: the order is not theirs (404). Guest: send them to the lookup to get a link by email.</summary>
+    private IActionResult NoAccess()
+    {
+        if (IsSignedIn)
+        {
+            return NotFound();
+        }
+
+        TempData["LookupError"] = "Vui lòng tra cứu đơn hàng bằng mã đơn và email để nhận liên kết xem đơn.";
+        return RedirectToAction(nameof(Lookup));
+    }
+
     private async Task LoadCartSummaryAsync(CheckoutViewModel model, CancellationToken cancellationToken)
     {
-        var cart = await _cartService.GetCartAsync(GetUserId(), cancellationToken);
+        model.IsGuest = !IsSignedIn;
+        var cart = await _cartService.GetCartAsync(CurrentCartOwner(), cancellationToken);
         model.Items = cart.Items;
         model.ShippingFee = _orderService.CalculateShippingFee(model.Subtotal);
         model.FreeShippingThreshold = _orderService.ShippingPolicy.FreeShippingThreshold;
         model.VnPayAvailable = _vnPayPaymentService.IsConfigured;
-        model.SavedAddresses = await _addressService.GetForUserAsync(GetUserId(), cancellationToken);
+        model.SavedAddresses = model.IsGuest ? [] : await _addressService.GetForUserAsync(GetUserId(), cancellationToken);
         model.VnPayTimeoutMinutes = (int)_vnPayPaymentService.PaymentTimeout.TotalMinutes;
     }
+
+    private bool IsSignedIn => User.Identity?.IsAuthenticated == true
+        && !string.IsNullOrEmpty(User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+    private CartOwner CurrentCartOwner() => IsSignedIn
+        ? CartOwner.ForUser(GetUserId())
+        : CartOwner.ForGuest(GuestCartCookie.Read(HttpContext));
 
     /// <summary>IPv4 address for vnp_IpAddr (VNPAY rejects "::1" and IPv6-mapped forms).</summary>
     private string GetClientIpAddress()

@@ -26,6 +26,15 @@
     <a class="btn btn-outline-secondary" href="@backUrl"><i class="fa fa-arrow-left"></i>Quay lại danh sách</a>
 </div>
 
+@if (Model.AwaitingEmailConfirmation)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2" role="status">
+        <i class="fa fa-envelope-o"></i>
+        <div>Đơn COD của khách vãng lai chưa được xác nhận qua email (@Model.CustomerEmail). Chỉ xử lý đơn sau khi khách xác nhận;
+            quá hạn hệ thống tự hủy đơn và hoàn kho.</div>
+    </div>
+}
+
 @if (Model.AwaitingOnlinePayment)
 {
     <div class="alert alert-warning d-flex align-items-center gap-2" role="status">
@@ -44,7 +53,7 @@
             <input type="hidden" name="fromDetails" value="true" />
             @foreach (var status in forward)
             {
-                <button class="btn btn-primary btn-lg" type="submit" name="nextStatus" value="@status" disabled="@Model.AwaitingOnlinePayment">
+                <button class="btn btn-primary btn-lg" type="submit" name="nextStatus" value="@status" disabled="@Model.AwaitingCustomer">
                     <i class="fa @OrderDisplay.ActionIcon(status)"></i>@OrderDisplay.ActionText(status)
                 </button>
             }
@@ -116,13 +125,24 @@
         {
             <div class="admin-detail-row"><span>Thanh toán lúc</span><span>@ShopClock.ToLocal(Model.PaidAt.Value).ToString("dd/MM/yyyy HH:mm")</span></div>
         }
+        @if (Model.DeliveredAt.HasValue)
+        {
+            <div class="admin-detail-row"><span>Giao hàng lúc</span><span>@ShopClock.ToLocal(Model.DeliveredAt.Value).ToString("dd/MM/yyyy HH:mm")</span></div>
+        }
         @if (Model.PaymentStatus == PaymentStatus.Refunded)
         {
             <div class="admin-detail-row"><span>Đã hoàn tiền</span><span>@(Model.RefundedAt is { } refundedAt ? ShopClock.ToLocal(refundedAt).ToString("dd/MM/yyyy HH:mm") : "") · mã @Model.RefundReference</span></div>
         }
         <div class="admin-detail-row"><span>Mã đơn</span><strong>@Model.OrderCode</strong></div>
         <div class="admin-detail-row"><span>Khách hàng</span><strong>@Model.CustomerName</strong></div>
-        <div class="admin-detail-row"><span>SĐT tài khoản</span><span>@Model.CustomerAccountPhone</span></div>
+        @if (!Model.IsGuestOrder)
+        {
+            <div class="admin-detail-row"><span>SĐT tài khoản</span><span>@Model.CustomerAccountPhone</span></div>
+        }
+        @if (!string.IsNullOrEmpty(Model.CustomerEmail))
+        {
+            <div class="admin-detail-row"><span>Email</span><a href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a></div>
+        }
     </section>
     <section class="admin-detail-card">
         <h3>Thông tin giao hàng</h3>

@@ -64,6 +64,11 @@
 }
 else
 {
+    <li class="store-header__guest store-header__lookup">
+        <a class="store-header__icon" asp-area="" asp-controller="Orders" asp-action="Lookup" aria-label="Tra cứu đơn hàng" title="Tra cứu đơn hàng">
+            <i class="fa fa-truck" aria-hidden="true"></i>
+        </a>
+    </li>
     <li class="store-header__guest">
         <a class="store-header__login" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@($"{Context.Request.Path}{Context.Request.QueryString}")">
             <i class="fa fa-user-circle-o" aria-hidden="true"></i><span>Đăng nhập</span>

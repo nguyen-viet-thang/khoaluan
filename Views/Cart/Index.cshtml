@@ -93,7 +93,15 @@
                         <span>· mua thêm @((shipping.FreeShippingThreshold - Model.TotalAmount).ToString("N0")) ₫ để được miễn phí giao hàng</span>
                     }
                 </p>
-                @if (Model.CanCheckout)
+                @if (Model.CanCheckout && ViewBag.IsGuest == true)
+                {
+                    <a asp-controller="Orders" asp-action="Checkout" class="primary-btn"><i class="fa fa-check" aria-hidden="true"></i> Đặt hàng không cần tài khoản</a>
+                    <p class="text-muted mt-2 mb-0">
+                        Hoặc <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@Url.Action("Checkout", "Orders")">đăng nhập</a>
+                        để dùng sổ địa chỉ và theo dõi đơn dễ hơn (giỏ hàng được giữ nguyên).
+                    </p>
+                }
+                else if (Model.CanCheckout)
                 {
                     <a asp-controller="Orders" asp-action="Checkout" class="primary-btn"><i class="fa fa-check" aria-hidden="true"></i> Tiến hành đặt hàng</a>
                 }

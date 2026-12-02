@@ -13,4 +13,8 @@ public sealed class StoreOptions
     public string? Address { get; set; }
     public string? OpeningHours { get; set; }
     public string? FacebookUrl { get; set; }
+
+    /// <summary>Public address of the site (e.g. https://poppop.vn) for links in emails sent by background jobs.
+    /// Empty: links use the current request's address, and emails from background jobs have no link.</summary>
+    public string? PublicUrl { get; set; }
 }

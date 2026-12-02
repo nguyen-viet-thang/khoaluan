@@ -21,14 +21,14 @@ public sealed class CartService : ICartService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<CartViewModel> GetCartAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<CartViewModel> GetCartAsync(CartOwner owner, CancellationToken cancellationToken = default)
     {
-        var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
+        var cart = await _cartRepository.GetByOwnerAsync(owner, cancellationToken);
         return cart is null ? new CartViewModel() : MapCart(cart);
     }
 
     public async Task AddItemAsync(
-        string userId,
+        CartOwner owner,
         int productVariantId,
         int quantity,
         CancellationToken cancellationToken = default)
@@ -46,14 +46,20 @@ public sealed class CartService : ICartService
             throw new InvalidOperationException("Số lượng yêu cầu vượt quá tồn kho.");
         }
 
-        var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (owner.IsEmpty)
+        {
+            throw new InvalidOperationException("Không xác định được giỏ hàng.");
+        }
+
+        var cart = await _cartRepository.GetByOwnerAsync(owner, cancellationToken);
         var now = DateTime.UtcNow;
 
         if (cart is null)
         {
             cart = new Cart
             {
-                UserId = userId,
+                UserId = owner.UserId,
+                GuestToken = owner.UserId is null ? owner.GuestToken : null,
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -86,7 +92,7 @@ public sealed class CartService : ICartService
     }
 
     public async Task<bool> UpdateQuantityAsync(
-        string userId,
+        CartOwner owner,
         int cartItemId,
         int quantity,
         CancellationToken cancellationToken = default)
@@ -96,7 +102,7 @@ public sealed class CartService : ICartService
             throw new InvalidOperationException("Số lượng sản phẩm phải lớn hơn 0.");
         }
 
-        var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
+        var cart = await _cartRepository.GetByOwnerAsync(owner, cancellationToken);
         var item = cart?.CartItems.FirstOrDefault(cartItem => cartItem.Id == cartItemId);
         if (cart is null || item is null)
         {
@@ -119,11 +125,11 @@ public sealed class CartService : ICartService
     }
 
     public async Task<bool> RemoveItemAsync(
-        string userId,
+        CartOwner owner,
         int cartItemId,
         CancellationToken cancellationToken = default)
     {
-        var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
+        var cart = await _cartRepository.GetByOwnerAsync(owner, cancellationToken);
         var item = cart?.CartItems.FirstOrDefault(cartItem => cartItem.Id == cartItemId);
         if (cart is null || item is null)
         {
@@ -134,6 +140,73 @@ public sealed class CartService : ICartService
         cart.UpdatedAt = DateTime.UtcNow;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<int> MergeGuestCartAsync(
+        string guestToken,
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(guestToken) || string.IsNullOrEmpty(userId))
+        {
+            return 0;
+        }
+
+        var guestCart = await _cartRepository.GetByOwnerAsync(CartOwner.ForGuest(guestToken), cancellationToken);
+        if (guestCart is null)
+        {
+            return 0;
+        }
+
+        var now = DateTime.UtcNow;
+        var userCart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (userCart is null)
+        {
+            // No account cart yet: the guest cart simply becomes the account's cart.
+            guestCart.UserId = userId;
+            guestCart.GuestToken = null;
+            guestCart.UpdatedAt = now;
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            return guestCart.CartItems.Count;
+        }
+
+        var moved = 0;
+        foreach (var guestItem in guestCart.CartItems)
+        {
+            var variant = guestItem.ProductVariant;
+            if (variant is not { IsActive: true, StockQuantity: > 0 } || variant.Product?.IsOnSale() != true)
+            {
+                continue;
+            }
+
+            var existing = userCart.CartItems.FirstOrDefault(item => item.ProductVariantId == guestItem.ProductVariantId);
+            if (existing is not null)
+            {
+                existing.Quantity = Math.Min(existing.Quantity + guestItem.Quantity, variant.StockQuantity);
+                existing.UnitPrice = variant.Price;
+            }
+            else
+            {
+                userCart.CartItems.Add(new CartItem
+                {
+                    ProductVariantId = guestItem.ProductVariantId,
+                    Quantity = Math.Min(guestItem.Quantity, variant.StockQuantity),
+                    UnitPrice = variant.Price
+                });
+            }
+
+            moved++;
+        }
+
+        userCart.UpdatedAt = now;
+        _cartRepository.Delete(guestCart);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return moved;
+    }
+
+    public Task<int> DeleteStaleGuestCartsAsync(CancellationToken cancellationToken = default)
+    {
+        return _cartRepository.DeleteStaleGuestCartsAsync(DateTime.UtcNow - ICartService.GuestCartLifetime, cancellationToken);
     }
 
     private static CartViewModel MapCart(Cart cart)

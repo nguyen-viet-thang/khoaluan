@@ -130,7 +130,7 @@ Store 'S3a' 'Giỏ hàng' 20 601
 Store 'S3b' 'Sản phẩm, tồn kho' 20 639
 StoreLinks 'P3' 'L' 207 @(@('S3a', 'rw'), @('S3b', 'r'))
 
-SideFlows 'KH' 'P4' 'Thông tin giao hàng, yêu cầu hủy đơn' 'Chi tiết, trạng thái đơn hàng'
+SideFlows 'KH' 'P4' 'Thông tin giao hàng, thanh toán, hủy đơn' 'Chi tiết, trạng thái đơn hàng'
 Store 'S4a' 'Giỏ hàng' 20 803
 Store 'S4b' 'Đơn hàng' 20 841
 Store 'S4c' 'Sản phẩm, tồn kho' 20 879
@@ -202,8 +202,8 @@ $info = [ordered]@{
     P1  = @('CN01 – CN09', 'Ghi nhận đăng ký tài khoản khách hàng bằng email và gửi liên kết xác nhận; xác thực đăng nhập (khách hàng ở trang bán hàng, nhân viên và quản trị viên ở trang quản lý); cập nhật thông tin cá nhân, đổi mật khẩu, gửi email đặt lại mật khẩu.')
     P2  = @('CN10 – CN15', 'Đọc các sản phẩm đang bán (sản phẩm, danh mục và thương hiệu đều đang hoạt động), tìm kiếm theo từ khóa, lọc theo danh mục, thương hiệu, giá, thông số kỹ thuật và sắp xếp; trả về danh sách và chi tiết sản phẩm.')
     P3  = @('CN16 – CN19', 'Thêm sản phẩm vào giỏ, cập nhật số lượng, xóa khỏi giỏ; kiểm tra số lượng không vượt tồn kho và tính tạm tính.')
-    P4  = @('CN20 – CN23', 'Tạo đơn hàng thanh toán khi nhận hàng (COD) từ giỏ hàng: kiểm tra tồn kho, tính phí vận chuyển, trừ tồn kho, làm trống giỏ và báo cho nhân viên; cho khách xem lịch sử, chi tiết đơn và hủy đơn khi đơn còn chờ xác nhận (hoàn lại tồn kho).')
-    P5  = @('CN24 – CN28', 'Cho nhân viên, quản trị viên xem, tìm kiếm, lọc đơn hàng; cập nhật trạng thái đơn; hủy đơn kèm lý do trước khi giao (hoàn lại tồn kho); ghi thông báo cho khách hàng.')
+    P4  = @('CN20 – CN23, CN70', 'Tạo đơn hàng từ giỏ hàng với hình thức thanh toán khi nhận hàng (COD) hoặc qua VNPAY: kiểm tra tồn kho, tính phí vận chuyển, trừ tồn kho, làm trống giỏ và báo cho nhân viên; chuyển khách sang cổng VNPAY và ghi nhận đơn đã thanh toán khi thanh toán thành công; cho khách xem lịch sử, chi tiết đơn và hủy đơn khi đơn còn chờ xác nhận (hoàn lại tồn kho).')
+    P5  = @('CN24 – CN28', 'Cho nhân viên, quản trị viên xem, tìm kiếm, lọc đơn hàng; cập nhật trạng thái đơn (đơn VNPAY phải đã thanh toán); hủy đơn kèm lý do trước khi giao (hoàn lại tồn kho); ghi thông báo cho khách hàng.')
     P6  = @('CN29 – CN34', 'Khách chọn sản phẩm trong đơn đã giao, loại lỗi và gửi video minh chứng; hệ thống kiểm tra thời hạn theo chính sách bảo hành rồi tạo yêu cầu; khách bổ sung bằng chứng, khai báo thông tin gửi hàng, hủy yêu cầu, xác nhận đã nhận sản phẩm; mỗi thay đổi đều báo cho nhân viên.')
     P7  = @('CN35 – CN39', 'Nhân viên, quản trị viên xem yêu cầu và minh chứng; yêu cầu bổ sung, duyệt, từ chối, xác nhận đã nhận hàng, gửi hãng, gửi sản phẩm thay thế (trừ tồn kho), hoàn tất; ghi chú nội bộ, gửi lời nhắn; ghi thông báo cho khách hàng.')
     P8  = @('CN40 – CN42', 'Quản trị viên cập nhật thời hạn đổi hàng lỗi theo thương hiệu, thời hạn bảo hành theo thương hiệu và danh mục, danh sách loại lỗi.')

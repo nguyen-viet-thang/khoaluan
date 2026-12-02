@@ -10,9 +10,22 @@ public class Order : IBaseEntity<int>
     public int Id { get; set; }
 
     /// <summary>
-    /// User ID (Foreign Key)
+    /// Account that placed the order; null for a guest order (no account), which is identified by <see cref="CustomerEmail"/>.
     /// </summary>
-    public required string UserId { get; set; }
+    public string? UserId { get; set; }
+
+    /// <summary>Contact email of a guest order (lower-cased). Order emails and the order lookup use it.</summary>
+    public string? CustomerEmail { get; set; }
+
+    /// <summary>
+    /// When the guest confirmed a cash-on-delivery order from the link mailed to <see cref="CustomerEmail"/> (UTC).
+    /// Until then staff cannot process it and it is cancelled after the payment timeout (anti fake orders).
+    /// </summary>
+    public DateTime? ConfirmedByEmailAt { get; set; }
+
+    /// <summary>Guest COD order still waiting for its email confirmation.</summary>
+    public bool AwaitingEmailConfirmation =>
+        UserId is null && PaymentMethod == PaymentMethod.CashOnDelivery && ConfirmedByEmailAt is null && Status == OrderStatus.Pending;
 
     /// <summary>
     /// Order code - unique identifier
@@ -29,6 +42,12 @@ public class Order : IBaseEntity<int>
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 
     public DateTime? PaidAt { get; set; }
+
+    /// <summary>
+    /// When the order was delivered (status set to Completed, UTC). Warranty / receipt-defect windows and
+    /// "revenue by delivery day" count from here. Not PaidAt: a VNPAY order is paid days before delivery.
+    /// </summary>
+    public DateTime? DeliveredAt { get; set; }
 
     /// <summary>When staff confirmed the refund of a paid-then-cancelled online order (UTC).</summary>
     public DateTime? RefundedAt { get; set; }

@@ -1,0 +1,214 @@
+# Kịch bản thuyết trình PopPop – dùng cho PopPop_ThuyetTrinh_v4.pptx
+# Mỗi khối bắt đầu bằng dòng: ## <số slide> | <tên slide> | <thời lượng gợi ý>
+# Dòng bắt đầu bằng "#" (không phải "##") là chú thích, không đưa vào kịch bản.
+# Tổng thời lượng khoảng 20 phút. Slide ghi "lướt" chỉ nói 1 – 2 câu, chi tiết để trả lời khi hội đồng hỏi.
+
+## 1 | Bìa | 30 giây
+Kính thưa quý thầy cô trong hội đồng. Nhóm chúng em xin trình bày khóa luận tốt nghiệp với đề tài "Xây dựng hệ thống website quản lý và bán hàng trực tuyến cửa hàng cầu lông PopPop", dưới sự hướng dẫn của TS. Thái Thanh Tùng.
+Nhóm gồm bốn thành viên: Nguyễn Việt Thắng, Nguyễn Tiến Thành, Phạm Trung Thắng và Vũ Anh Tuấn.
+
+## 2 | Nội dung trình bày | 20 giây
+Bài trình bày gồm năm phần, đi theo đúng bố cục của báo cáo: Chương 1 tổng quan, khảo sát và xác định yêu cầu; Chương 2 phân tích hệ thống; Chương 3 thiết kế hệ thống; Chương 4 triển khai chương trình; và cuối cùng là phần kết luận.
+
+## 3 | Chương 1 | 5 giây
+Đầu tiên, em xin trình bày Chương 1: Tổng quan, khảo sát và xác định yêu cầu.
+
+## 4 | 1.1. Giới thiệu đề tài | 40 giây
+Đề tài thuộc lĩnh vực thương mại điện tử. Một cửa hàng cầu lông phải quản lý rất nhiều sản phẩm, với nhiều thương hiệu, chủng loại, mẫu mã, thông số kỹ thuật và mức giá khác nhau. Đồng thời, khách hàng ngày càng có nhu cầu tự tìm kiếm, so sánh và đặt mua trực tuyến.
+Vì vậy nhóm chọn xây dựng một website vừa hỗ trợ cửa hàng quản lý sản phẩm, khách hàng, đơn hàng và hoạt động kinh doanh, vừa cung cấp các chức năng bán hàng trực tuyến như tìm kiếm, xem sản phẩm, giỏ hàng và đặt hàng.
+
+## 5 | 1.2. Các đề tài liên quan | 40 giây
+Nhóm tham khảo hai đề tài. Đề tài website bán váy Razido có quy trình thương mại điện tử hoàn chỉnh, quản lý kho bằng phiếu nhập và phân quyền rõ ràng, nhưng thông tin sản phẩm còn cơ bản và chưa theo dõi tồn kho theo biến thể.
+Đề tài Kids Plaza có đầy đủ chức năng mua bán và kiến trúc rõ ràng, nhưng thông tin sản phẩm đơn giản và chỉ có hai vai trò Admin, User.
+Hai hạn chế chung này chính là điểm mà đề tài của nhóm tập trung khắc phục.
+
+## 6 | 1.3. Mục đích và mục tiêu | 40 giây
+Mục đích là xây dựng website quản lý và bán hàng trực tuyến cho cửa hàng PopPop. Nhóm đặt ra ba mục tiêu: MT1 nhanh chóng và hiệu quả – tự động hóa nhập hàng, tồn kho, bán hàng và xử lý đơn; MT2 quản lý dễ dàng – mọi thông tin trên một hệ thống có phân quyền; MT3 tập trung dữ liệu – một cơ sở dữ liệu thống nhất, toàn vẹn.
+Điểm khác biệt so với các đề tài trước: quản lý sản phẩm theo thông số kỹ thuật chuyên sâu cho từng loại dụng cụ, và quản lý tồn kho chi tiết theo từng biến thể như màu, size, trọng lượng.
+
+## 7 | 1.4. Kế hoạch thực hiện | lướt – 10 giây
+Đề tài được thực hiện trong khoảng 15 tuần: khảo sát, phân tích, thiết kế, sau đó xây dựng lần lượt từng module và cuối cùng là kiểm thử, đóng gói.
+
+## 8 | 1.5. Phân công công việc | lướt – 10 giây
+Bảng này thể hiện phân công công việc giữa bốn thành viên theo từng hạng mục, từ khảo sát, thiết kế đến xây dựng các module và kiểm thử.
+
+## 9 | 1.6. Khảo sát và thu thập thông tin | 30 giây
+Khảo sát nhằm xác định nghiệp vụ cốt lõi của cửa hàng, nhu cầu và hành vi mua sắm của khách hàng, các quy tắc nghiệp vụ và ngoại lệ, làm cơ sở có thể kiểm chứng cho yêu cầu và thiết kế.
+Đối tượng khảo sát gồm chủ cửa hàng, nhân viên và khách hàng. Nhóm dùng ba phương pháp: quan sát trực tiếp tại cửa hàng, bảng hỏi Google Forms với 45 khách hàng, và nghiên cứu hai website tương tự.
+
+## 10 | 1.6.3. Khảo sát cửa hàng | 30 giây
+Cửa hàng có chủ cửa hàng, nhân viên bán hàng và nhân viên kho. Hiện tại cửa hàng chưa dùng phần mềm chuyên dụng: hàng hóa, kho, bán hàng và đơn hàng đều quản lý thủ công bằng sổ sách và Excel.
+Chủ cửa hàng giám sát kinh doanh và doanh thu; nhân viên lo nhập, xuất, kiểm kê kho, tư vấn và bán hàng; khách hàng mua trực tiếp; nhà cung cấp giao hàng theo đơn đặt.
+
+## 11 | 1.6.4. Khảo sát nhu cầu và vấn đề | 30 giây
+Với nhân viên, nhóm đến cửa hàng mua hàng và quan sát: từ tiếp đón, tư vấn, cho thử hàng, đối chiếu và xuất kho thủ công đến chốt đơn.
+Với khách hàng, kết quả cho thấy phần lớn vẫn mua trực tiếp tại cửa hàng, và gặp khó khăn như phải chờ tư vấn, khó so sánh sản phẩm.
+
+## 12 | 1.6.4. Kết quả khảo sát khách hàng | 30 giây
+Khi mua trực tuyến, khách thường gặp khó vì thông tin sản phẩm chưa đầy đủ và không biết sản phẩm còn hàng hay không. Đáng chú ý, phần lớn khách hàng có nhu cầu mua hàng qua website của cửa hàng.
+Các chức năng khách mong muốn nhất là so sánh, lọc sản phẩm và xem thông số rõ ràng – đây là cơ sở để nhóm xác định yêu cầu.
+
+## 13 | 1.6.5. Khảo sát các hệ thống tương tự | lướt – 15 giây
+Nhóm so sánh hai website thegioicaulong.vn và fbshop.vn theo mười tiêu chí, từ giao diện, tìm kiếm, chi tiết sản phẩm đến thanh toán và bảo hành, để tham khảo cách tổ chức chức năng.
+
+## 14 | 1.6.6. Tổng hợp kết quả khảo sát | 20 giây
+Tổng hợp lại, ở mọi mảng – sản phẩm, nhập hàng, tồn kho, bán hàng, đơn hàng, bảo hành – vấn đề chung là làm thủ công, dữ liệu phân tán, tra cứu chậm. Nhu cầu chung là quản lý tập trung và có kênh bán hàng trực tuyến.
+
+## 15 | 1.6.6. Kết luận khảo sát theo đối tượng | lướt – 10 giây
+Bảng này tóm tắt nhu cầu chính của từng đối tượng: chủ cửa hàng, nhân viên kho, nhân viên bán hàng, khách hàng và hoạt động sau bán hàng.
+
+## 16 | 1.7. Các quy trình nghiệp vụ hiện tại | 30 giây
+Từ khảo sát, nhóm mô hình hóa bảy quy trình nghiệp vụ hiện tại, từ P01 nhập hàng từ nhà cung cấp đến P07 tổng hợp hoạt động kinh doanh. Điểm chung là tất cả đều làm thủ công bằng sổ sách, chứng từ giấy và Excel.
+
+## 17 | 1.7.1. P01 – Nhập hàng từ nhà cung cấp | 20 giây
+Nhân viên kiểm tra tồn kho, lập đơn đặt hàng; chủ cửa hàng duyệt thì gửi cho nhà cung cấp, không duyệt thì nhân viên chỉnh sửa và gửi lại hoặc kết thúc.
+
+## 18 | 1.7.2. P02 – Nhận và nhập kho | 15 giây
+Khi nhận hàng, nhân viên kiểm đếm, phân loại theo thông số như 3U, 4U, độ cứng, màu, size, đối chiếu đơn đặt hàng rồi lập phiếu nhập kho; hàng hư hỏng thì lập biên bản.
+
+## 19 | 1.7.3. P03 – Bán hàng | lướt – 10 giây
+Nhân viên tiếp nhận yêu cầu, tìm hàng trong kho, còn hàng thì chốt đơn, thanh toán và lập hóa đơn; hết hàng thì tư vấn sản phẩm khác.
+
+## 20 | 1.7.4. P04 – Quản lý tồn kho | lướt – 10 giây
+Cuối ngày, nhân viên kho dựa vào phiếu nhập và hóa đơn để cập nhật số lượng tồn và báo cáo chủ cửa hàng.
+
+## 21 | 1.7.5. P05 – Tiếp nhận bảo hành | lướt – 10 giây
+Khách mang sản phẩm lỗi đến, nhân viên đối chiếu hóa đơn gốc, kiểm tra thời hạn và lỗi thực tế rồi lập phiếu tiếp nhận bảo hành.
+
+## 22 | 1.7.6. P06 – Xử lý đổi trả | lướt – 10 giây
+Khi phiếu bảo hành được duyệt, nhân viên kho xuất sản phẩm mới cho khách và thu hồi sản phẩm lỗi vào kho hàng lỗi.
+
+## 23 | 1.7.7. P07 – Tổng hợp hoạt động kinh doanh | lướt – 10 giây
+Định kỳ, nhân viên tổng hợp giao dịch, tiền thu và tình hình hàng hóa từ sổ sách để báo cáo chủ cửa hàng.
+
+## 24 | 1.7. Các biểu mẫu chứng từ | lướt – 10 giây
+Đây là ba biểu mẫu giấy cửa hàng đang dùng: biên bản ghi nhận hư hỏng, phiếu nhập kho và phiếu tiếp nhận bảo hành.
+
+## 25 | 1.8.1. Yêu cầu chức năng (FR01 – FR14) | 40 giây
+Từ khảo sát, nhóm xác định 28 yêu cầu chức năng với bốn tác nhân: khách vãng lai, khách hàng, nhân viên và quản trị viên.
+Nhóm đầu gồm tài khoản – đăng ký bằng email có xác nhận, đăng nhập, phân quyền; xem và tìm kiếm sản phẩm – đặc biệt FR08 lọc theo thông số kỹ thuật như trọng lượng, độ cứng, điểm cân bằng; và giỏ hàng, đặt hàng thanh toán khi nhận hàng, theo dõi và hủy đơn.
+
+## 26 | 1.8.1. Yêu cầu chức năng (FR15 – FR28) | 30 giây
+Tiếp theo là bảo hành và đổi hàng kèm video bằng chứng, thông báo tức thời, các nghiệp vụ của nhân viên như xử lý đơn và xử lý bảo hành, và nhóm quản trị: sản phẩm, tồn kho, danh mục, khách hàng, nhân viên, chính sách bảo hành và báo cáo doanh thu.
+
+## 27 | 1.8.2. Yêu cầu phi chức năng | 20 giây
+Về phi chức năng, hệ thống cần chính xác tuyệt đối về tồn kho và doanh thu, phản hồi tối đa 3 đến 5 giây, giao diện trực quan, bảo mật và phân quyền chặt chẽ, dễ bảo trì và chạy ổn định trên các trình duyệt phổ biến. Các yêu cầu được đánh giá theo chuẩn IEEE 830-1998 và IEEE 29148-2018.
+
+## 28 | Chương 2 | 5 giây
+Tiếp theo, em xin trình bày Chương 2: Phân tích hệ thống.
+
+## 29 | 2.1.1. Danh sách chức năng (CN01 – CN35) | 20 giây
+Từ 28 yêu cầu, nhóm xác định 69 chức năng cụ thể, mỗi chức năng ghi rõ tác nhân thực hiện. Trang này gồm các chức năng tài khoản, tra cứu sản phẩm, giỏ hàng, đơn hàng và bảo hành phía khách hàng.
+
+## 30 | 2.1.1. Danh sách chức năng (CN36 – CN69) | lướt – 10 giây
+Phần còn lại là các chức năng xử lý bảo hành, chính sách bảo hành, quản lý sản phẩm, kho, khách hàng, nhân viên, thông báo và báo cáo.
+
+## 31 | 2.1.2. Ma trận rà soát các yêu cầu | 20 giây
+Để chắc chắn không bỏ sót yêu cầu, nhóm lập ma trận đối chiếu 69 chức năng với 28 yêu cầu. Kết quả: yêu cầu nào cũng có ít nhất một chức năng đáp ứng; nhiều nhất là FR22 quản lý sản phẩm với bảy chức năng.
+
+## 32 | 2.1.3. Gom nhóm các chức năng | 20 giây
+69 chức năng được gom thành 15 nhóm, như quản lý tài khoản, tra cứu sản phẩm, giỏ hàng, xử lý đơn hàng, xử lý bảo hành, quản lý kho hay báo cáo thống kê. Mỗi nhóm sau đó là một tiến trình trong sơ đồ luồng dữ liệu mức đỉnh.
+
+## 33 | 2.1.4. Sơ đồ phân rã chức năng (BFD) | 15 giây
+Sơ đồ phân rã chức năng thể hiện toàn bộ hệ thống với 15 nhóm ở mức một và các chức năng con bên dưới.
+
+## 34 | 2.2. Đặc tả quy trình chức năng | 20 giây
+Nhóm đặc tả bảy quy trình chức năng quan trọng, từ UC01 đặt hàng đến UC07 tạo tài khoản nhân viên. Mỗi quy trình có chức năng đáp ứng, tác nhân, mô tả, tiền điều kiện, hậu điều kiện và sơ đồ hoạt động. Em xin trình bày kỹ hai quy trình cốt lõi là đặt hàng và bảo hành.
+
+## 35 | 2.2.1. UC01 – Quy trình đặt hàng | 40 giây
+Khách hàng đã đăng nhập chọn sản phẩm vào giỏ, nhập thông tin giao hàng và đặt hàng với hình thức thanh toán khi nhận hàng. Hệ thống kiểm tra tồn kho, nếu đủ hàng thì tạo đơn ở trạng thái Chờ xác nhận, trừ tồn kho, làm trống giỏ hàng và gửi thông báo cho nhân viên.
+
+## 36 | 2.2.2. UC02 – Quy trình xử lý đơn hàng | 30 giây
+Nhân viên chuyển đơn lần lượt qua Đã xác nhận, Đang xử lý, Đang giao và Đã giao thành công. Đơn chưa giao cho đơn vị vận chuyển thì có thể hủy, khi đó hệ thống tự hoàn lại tồn kho. Giao thành công thì ghi nhận đã thanh toán, và khách luôn nhận được thông báo.
+
+## 37 | 2.2.3. UC03 – Quy trình bảo hành và đổi hàng | 40 giây
+Đây là điểm đặc thù của hệ thống. Khách gửi yêu cầu đổi hàng lỗi hoặc bảo hành cho đơn đã giao, kèm video minh chứng. Nhân viên xem xét, có thể yêu cầu bổ sung, duyệt hoặc từ chối; nhận sản phẩm, gửi hãng thẩm định nếu cần, rồi gửi sản phẩm thay thế. Cửa hàng không hoàn tiền: mỗi yêu cầu kết thúc bằng sản phẩm thay thế hoặc bị từ chối kèm lý do.
+
+## 38 | 2.2.4. UC04 – Quy trình nhập kho | 15 giây
+Quản trị viên chọn phiên bản sản phẩm, nhập số lượng và ghi chú; hệ thống cộng tồn kho và ghi lịch sử. Các giao dịch bán hàng, đổi bảo hành và hoàn kho do hủy đơn được hệ thống tự ghi.
+
+## 39 | 2.2.5. UC05 – Đăng ký và xác nhận email | lướt – 10 giây
+Khách vãng lai đăng ký bằng email, hệ thống gửi liên kết xác thực; khách mở liên kết để kích hoạt tài khoản, có thể yêu cầu gửi lại.
+
+## 40 | 2.2.6. UC06 – Lấy lại mật khẩu qua email | lướt – 10 giây
+Người dùng quên mật khẩu nhận liên kết đặt lại qua email, dùng một lần và có hiệu lực 24 giờ.
+
+## 41 | 2.2.7. UC07 – Tạo tài khoản nhân viên | 15 giây
+Quản trị viên tạo tài khoản nhân viên bằng Gmail và số điện thoại; mật khẩu ban đầu là số điện thoại, và nhân viên bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.
+
+## 42 | 2.3.1. DFD mức ngữ cảnh | 20 giây
+Sơ đồ ngữ cảnh cho thấy hệ thống trao đổi dữ liệu với bốn tác nhân. Khách hàng và quản trị viên có nhiều luồng nhất, mỗi tác nhân tám luồng vào; khách hàng nhận về sản phẩm, trạng thái đơn, tiến trình bảo hành và thông báo, còn quản trị viên nhận tồn kho và báo cáo doanh thu.
+
+## 43 | 2.3.2. DFD mức đỉnh | 15 giây
+Ở mức đỉnh, hệ thống được phân thành 15 tiến trình từ 1.0 đến 15.0, tương ứng đúng 15 nhóm chức năng, cùng với các kho dữ liệu dùng chung.
+
+## 44 | 2.3.3. DFD mức dưới đỉnh (1.0 – 4.0) | lướt – 10 giây
+Ở mức dưới đỉnh, nhóm phân rã chi tiết cả 15 tiến trình. Bốn sơ đồ đầu là quản lý tài khoản, tra cứu sản phẩm, giỏ hàng và quản lý đơn hàng.
+
+## 45 | 2.3.3. DFD mức dưới đỉnh (5.0 – 8.0) | lướt – 5 giây
+Tiếp theo là xử lý đơn hàng, bảo hành và đổi hàng lỗi, xử lý bảo hành và cấu hình chính sách bảo hành.
+
+## 46 | 2.3.3. DFD mức dưới đỉnh (9.0 – 12.0) | lướt – 5 giây
+Các tiến trình quản lý sản phẩm, danh mục và thương hiệu, kho, khách hàng.
+
+## 47 | 2.3.3. DFD mức dưới đỉnh (13.0 – 15.0) | lướt – 5 giây
+Và cuối cùng là quản lý nhân viên, thông báo và báo cáo thống kê.
+
+## 48 | 2.4.1. Xác định các thực thể | 25 giây
+Mô hình dữ liệu gồm 22 thực thể. Quan trọng nhất là thực thể Phiên bản sản phẩm: mỗi phiên bản có mã SKU riêng, giá và tồn kho riêng – đây là cơ sở để quản lý tồn kho theo biến thể. Thông số kỹ thuật được tổ chức thành Thuộc tính thông số và Giá trị thông số.
+
+## 49 | 2.4.2. Mối liên kết (1/2) | 15 giây
+Giữa các thực thể có 28 mối liên kết. Ví dụ: một sản phẩm có nhiều phiên bản; sản phẩm và phiên bản đều được gán nhiều giá trị thông số theo quan hệ nhiều – nhiều.
+
+## 50 | 2.4.2. Mối liên kết (2/2) | lướt – 10 giây
+Các liên kết còn lại liên quan đến đơn hàng, giao dịch kho, chính sách bảo hành và yêu cầu bảo hành cùng minh chứng, lịch sử xử lý.
+
+## 51 | Chương 3 | 5 giây
+Tiếp theo là Chương 3: Thiết kế hệ thống.
+
+## 52 | 3.1. Thiết kế cơ sở dữ liệu | 20 giây
+Từ mô hình khái niệm, nhóm thiết kế cơ sở dữ liệu PopPopShop trên SQL Server gồm 22 bảng. Tồn kho gắn với từng phiên bản sản phẩm, còn thông số kỹ thuật lưu dạng thuộc tính – giá trị theo danh mục, nên có thể lọc linh hoạt theo trọng lượng, độ cứng, điểm cân bằng.
+
+## 53 | 3.2. Thiết kế kiến trúc hệ thống | 30 giây
+Hệ thống theo mô hình Client – Server, gồm ba tầng. Tầng giao diện có ba phân hệ: cửa hàng trực tuyến, khu vực nhân viên và khu vực quản trị. Tầng ứng dụng gồm Controller, Service và Repository. Tầng dữ liệu gồm SQL Server, lưu trữ tệp và máy chủ email. Trình duyệt giao tiếp qua HTTPS, và nhận thông báo tức thì qua SignalR.
+
+## 54 | 3.2. Chi tiết các tầng | 30 giây
+Một số điểm thiết kế đáng chú ý: các nghiệp vụ ghi nhiều bảng chạy trong một giao dịch, lỗi giữa chừng thì hủy toàn bộ, nên tồn kho luôn đúng. Thông báo được lưu vào cơ sở dữ liệu rồi đẩy tới đúng người nhận. Video bảo hành lưu riêng, không công khai, chỉ tải được khi có quyền.
+
+## 55 | Chương 4 | 5 giây
+Tiếp theo là Chương 4: Triển khai chương trình.
+
+## 56 | 4.1. Công nghệ sử dụng | 20 giây
+Nhóm chọn ASP.NET Core MVC vì mô hình MVC tách rõ giao diện, nghiệp vụ và dữ liệu, thuận tiện phát triển và bảo trì; chọn SQL Server vì dữ liệu có nhiều quan hệ và cần toàn vẹn. Công cụ hỗ trợ gồm Git/GitHub, Figma và Draw.io.
+
+## 57 | 4.1.3. Tổng hợp công nghệ và thư viện | lướt – 10 giây
+Bảng này tổng hợp công nghệ cho từng thành phần: Entity Framework Core, Identity cho phân quyền, SignalR cho thông báo, SMTP gửi email, Bootstrap, Chart.js và xuất Excel.
+
+## 58 | 4.2.1. Giao diện phía khách hàng (1/2) | 30 giây
+Sau đây là kết quả triển khai. Phía khách hàng có trang chủ, danh sách sản phẩm với bộ lọc theo thông số kỹ thuật, trang chi tiết hiển thị từng phiên bản cùng tồn kho của phiên bản đó, và giỏ hàng.
+(Nếu có thời gian: mở website để minh họa thao tác lọc sản phẩm.)
+
+## 59 | 4.2.1. Giao diện phía khách hàng (2/2) | 25 giây
+Khách đặt hàng thanh toán khi nhận hàng, phí vận chuyển tự tính; theo dõi và hủy đơn trong lịch sử đơn hàng; và gửi yêu cầu bảo hành, đổi hàng lỗi kèm video minh chứng.
+
+## 60 | 4.2.2. Giao diện phía nhân viên | 25 giây
+Nhân viên tìm và lọc đơn hàng, chuyển trạng thái theo vòng đời, hủy đơn kèm lý do với hoàn kho tự động; xử lý yêu cầu bảo hành, xem video, ghi chú nội bộ và nhắn cho khách.
+
+## 61 | 4.2.3. Giao diện phía quản trị (1/2) | 20 giây
+Quản trị viên có bảng điều khiển tổng quan, quản lý sản phẩm, hình ảnh, thông số, và quản lý phiên bản, nhập kho cùng lịch sử nhập xuất.
+
+## 62 | 4.2.3. Giao diện phía quản trị (2/2) | 20 giây
+Ngoài ra là quản lý khách hàng, nhân viên, cấu hình chính sách bảo hành theo thương hiệu và danh mục, và báo cáo doanh thu theo khoảng thời gian, có xuất Excel.
+
+## 63 | Kết luận | 5 giây
+Cuối cùng, em xin trình bày phần kết luận.
+
+## 64 | 1. Kết quả đạt được | 40 giây
+Nhóm đã khảo sát cửa hàng và 45 khách hàng, mô hình hóa 7 quy trình nghiệp vụ, xác định 28 yêu cầu chức năng, phân tích 69 chức năng trong 15 nhóm, đặc tả 7 quy trình chức năng và xây dựng mô hình dữ liệu 22 thực thể.
+Website đã hoàn thiện trên ASP.NET Core MVC và SQL Server, phân quyền cho bốn nhóm người dùng, đáp ứng các nghiệp vụ của khách hàng, nhân viên và quản trị viên.
+
+## 65 | 2. Hạn chế và 3. Hướng phát triển | 15 giây
+Hạn chế hiện tại là hệ thống mới hỗ trợ thanh toán khi nhận hàng, chưa tích hợp cổng thanh toán trực tuyến. Hướng phát triển là tích hợp các cổng thanh toán như VNPAY, MoMo.
+
+## 66 | Cảm ơn | 10 giây
+Phần trình bày của nhóm em đến đây là kết thúc. Chúng em xin chân thành cảm ơn quý thầy cô đã lắng nghe, và kính mong nhận được câu hỏi, góp ý của hội đồng.

@@ -16,8 +16,8 @@ public sealed class ReportRepository : IReportRepository
         _context = context;
     }
 
-    // A COD order is paid when it is delivered, so PaidAt is the completion time.
-    // UpdatedAt is the fallback for orders completed before PaidAt was recorded.
+    // Revenue counts on the delivery day (Order.DeliveredAt, set when the order is completed).
+    // UpdatedAt is only a fallback for rows inserted without DeliveredAt (e.g. hand-written SQL).
 
     public async Task<IReadOnlyList<ReportOrderRow>> GetOrdersAsync(
         DateTime fromUtc,
@@ -28,14 +28,14 @@ public sealed class ReportRepository : IReportRepository
             .AsNoTracking()
             .Where(order => (order.CreatedAt >= fromUtc && order.CreatedAt < toUtc)
                 || (order.Status == OrderStatus.Completed
-                    && (order.PaidAt ?? order.UpdatedAt) >= fromUtc
-                    && (order.PaidAt ?? order.UpdatedAt) < toUtc))
+                    && (order.DeliveredAt ?? order.UpdatedAt) >= fromUtc
+                    && (order.DeliveredAt ?? order.UpdatedAt) < toUtc))
             .OrderBy(order => order.CreatedAt)
             .Select(order => new ReportOrderRow(
                 order.Id,
                 order.OrderCode,
                 order.CreatedAt,
-                order.Status == OrderStatus.Completed ? order.PaidAt ?? order.UpdatedAt : null,
+                order.Status == OrderStatus.Completed ? order.DeliveredAt ?? order.UpdatedAt : null,
                 order.Status,
                 order.TotalAmount,
                 order.ShippingFee,
@@ -54,8 +54,8 @@ public sealed class ReportRepository : IReportRepository
             .AsNoTracking()
             .Where(item => item.Order != null
                 && item.Order.Status == OrderStatus.Completed
-                && (item.Order.PaidAt ?? item.Order.UpdatedAt) >= fromUtc
-                && (item.Order.PaidAt ?? item.Order.UpdatedAt) < toUtc)
+                && (item.Order.DeliveredAt ?? item.Order.UpdatedAt) >= fromUtc
+                && (item.Order.DeliveredAt ?? item.Order.UpdatedAt) < toUtc)
             .Select(item => new ReportSoldItemRow(
                 item.ProductVariant!.ProductId,
                 item.ProductVariant.Product!.Name,
@@ -72,8 +72,8 @@ public sealed class ReportRepository : IReportRepository
     {
         return await _context.Orders
             .Where(order => order.Status == OrderStatus.Completed
-                && (order.PaidAt ?? order.UpdatedAt) >= fromUtc
-                && (order.PaidAt ?? order.UpdatedAt) < toUtc)
+                && (order.DeliveredAt ?? order.UpdatedAt) >= fromUtc
+                && (order.DeliveredAt ?? order.UpdatedAt) < toUtc)
             .SumAsync(order => (decimal?)order.TotalAmount, cancellationToken) ?? 0m;
     }
 

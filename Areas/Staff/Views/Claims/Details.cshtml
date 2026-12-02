@@ -93,18 +93,22 @@
             </section>
         }
 
-        @if (Model.CanMessage)
+        @if (Model.Status == ClaimStatus.ReturningToCustomer && Model.AllowedNextStatuses.Count == 0)
         {
             <section class="admin-detail-card">
-                <h3><i class="fa fa-comment"></i> Nhắn cho khách <small class="admin-stat-note">(không đổi trạng thái)</small></h3>
-                <form asp-area="Staff" asp-controller="Claims" asp-action="SendMessage" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 align-items-start">
-                    <textarea class="form-control" name="message" rows="2" maxlength="2000" required
-                              placeholder="VD: Cửa hàng đang nhập lại mẫu này, sẽ gửi sản phẩm mới cho bạn trong 3–5 ngày."></textarea>
-                    <button type="submit" class="btn btn-outline-primary"><i class="fa fa-paper-plane"></i>Gửi</button>
-                </form>
+                <h3><i class="fa fa-truck"></i> Chờ khách nhận hàng</h3>
+                <p class="admin-stat-note mb-0">Khách bấm "Đã nhận" để hoàn tất. Nếu khách không phản hồi, hệ thống tự hoàn tất
+                    @(Model.OutboundShippedAt is { } shipped ? $"ngày {ShopClock.ToLocal(shipped + ClaimAutomation.AutoCompleteAfter):dd/MM/yyyy}" : $"sau {ClaimAutomation.AutoCompleteAfter.Days} ngày").
+                    Khách báo chưa nhận được thì trao đổi trong khung chat bên dưới.</p>
             </section>
         }
-        else
+
+        @if (Model.Chat is not null)
+        {
+            <partial name="_OrderChat" model="Model.Chat" />
+        }
+
+        @if (ClaimDisplay.IsClosed(Model.Status))
         {
             <section class="admin-detail-card"><h3><i class="fa fa-lock"></i> Yêu cầu đã đóng</h3><p class="admin-stat-note mb-0">Đóng lúc @(Model.ClosedAt is { } closed ? ShopClock.ToLocal(closed).ToString("dd/MM/yyyy HH:mm") : "—").@(Model.Resolution is { } done ? $" Kết quả: {ClaimDisplay.ResolutionText(done)}." : string.Empty)</p></section>
         }
@@ -148,6 +152,10 @@
         <section class="admin-detail-card">
             <h3><i class="fa fa-user"></i> Khách hàng</h3>
             <div class="admin-detail-row"><span>Họ tên</span><strong>@Model.CustomerName</strong></div>
+            @if (Model.CustomerEmail is not null)
+            {
+                <div class="admin-detail-row"><span>Email</span><span><a class="admin-link" href="mailto:@Model.CustomerEmail">@Model.CustomerEmail</a>@(Model.IsGuestClaim ? " · khách vãng lai" : "")</span></div>
+            }
             <div class="admin-detail-row"><span>Điện thoại</span><a class="admin-link" href="tel:@Model.CustomerPhone">@Model.CustomerPhone</a></div>
             <div class="admin-detail-row"><span>Đơn hàng</span><a class="admin-link" asp-area="Staff" asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId">@Model.OrderCode</a></div>
             <div class="admin-detail-row"><span>Giao ngày</span><span>@ShopClock.ToLocal(Model.DeliveredAt).ToString("dd/MM/yyyy")</span></div>

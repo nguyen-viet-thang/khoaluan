@@ -11,6 +11,7 @@ public sealed class OrderDetailsViewModel
     public PaymentMethod PaymentMethod { get; init; }
     public PaymentStatus PaymentStatus { get; init; }
     public DateTime? PaidAt { get; init; }
+    public DateTime? DeliveredAt { get; init; }
     public DateTime? RefundedAt { get; init; }
     public string? RefundReference { get; init; }
     public DateTime CreatedAt { get; init; }
@@ -28,6 +29,14 @@ public sealed class OrderDetailsViewModel
     /// <summary>VNPAY order still waiting for payment: last moment the customer can pay (UTC), otherwise null.</summary>
     public DateTime? PaymentDeadline { get; init; }
     public bool AwaitingOnlinePayment => PaymentDeadline.HasValue;
+
+    /// <summary>Guest order (no account): reached through a link mailed to <see cref="CustomerEmail"/>.</summary>
+    public bool IsGuestOrder { get; init; }
+    public string? CustomerEmail { get; init; }
+
+    /// <summary>Guest COD order not confirmed by email yet: when it is cancelled automatically (UTC).</summary>
+    public DateTime? EmailConfirmationDeadline { get; init; }
+    public bool AwaitingEmailConfirmation => EmailConfirmationDeadline.HasValue;
 
     /// <summary>Warranty / receipt-defect claims filed for this order (set by the controller).</summary>
     public IReadOnlyList<ClaimRowViewModel> Claims { get; set; } = [];

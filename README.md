@@ -53,7 +53,8 @@ File này không có trong repo (để tránh lộ mật khẩu), mỗi máy t�
 ```
 
 - Dùng SQL Server Express thì đổi `(localdb)\\MSSQLLocalDB` thành `.\\SQLEXPRESS`.
-- `Smtp.Host` để trống: không gửi email thật, link xác nhận/đặt lại mật khẩu hiện ngay trên trang (môi trường Development).
+- `Smtp.Host` để trống: không gửi email thật, link xác nhận/đặt lại mật khẩu hiện ngay trên trang (môi trường Development). Khi có SMTP, khách đã xác thực email còn nhận email khi đơn hàng / yêu cầu bảo hành đổi trạng thái.
+- `Store.PublicUrl` (không bắt buộc, ví dụ `https://poppop.vn`): địa chỉ website dùng cho link trong email gửi từ tác vụ nền (tự động nhắc / đóng yêu cầu bảo hành).
 - `Shipping` (không bắt buộc): phí giao hàng và mức miễn phí giao hàng. Hệ thống chỉ hỗ trợ thanh toán khi nhận hàng (COD).
 
 #### 3. Tạo cơ sở dữ liệu (kèm dữ liệu mẫu)

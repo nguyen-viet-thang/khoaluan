@@ -15,11 +15,13 @@ namespace PopPop.Areas.Staff.Controllers;
 public sealed class ClaimsController : Controller
 {
     private readonly IWarrantyClaimService _claimService;
+    private readonly IOrderMessageService _messageService;
     private readonly UserManager<User> _userManager;
 
-    public ClaimsController(IWarrantyClaimService claimService, UserManager<User> userManager)
+    public ClaimsController(IWarrantyClaimService claimService, IOrderMessageService messageService, UserManager<User> userManager)
     {
         _claimService = claimService;
+        _messageService = messageService;
         _userManager = userManager;
     }
 
@@ -34,7 +36,32 @@ public sealed class ClaimsController : Controller
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
         var model = await _claimService.GetDetailsForStaffAsync(id, cancellationToken);
-        return model is null ? NotFound() : View(model);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        // Talking to the customer happens in the order's two-way chat (Staff area order endpoints, open to Admin too).
+        // A guest claim has no chat: the customer gets every update by email.
+        if (model.IsGuestClaim)
+        {
+            return View(model);
+        }
+
+        var (orderCode, messages) = await _messageService.GetForStaffAsync(model.OrderId, User.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken);
+        model.Chat = new OrderChatViewModel
+        {
+            OrderId = model.OrderId,
+            OrderCode = orderCode,
+            ViewerIsStaff = true,
+            ThreadUrl = Url.Action("Messages", "Orders", new { area = "Staff", id = model.OrderId })!,
+            SendUrl = Url.Action("SendMessage", "Orders", new { area = "Staff", id = model.OrderId })!,
+            Messages = messages,
+            QuickReplies = OrderChatDefaults.ClaimStaffQuickReplies,
+            Heading = "Trao đổi với khách hàng",
+            Hint = $"Dùng chung khung chat của đơn {orderCode}. Khách trả lời được ngay; đổi trạng thái yêu cầu vẫn dùng mục Xử lý."
+        };
+        return View(model);
     }
 
     [HttpPost]
@@ -82,33 +109,10 @@ public sealed class ClaimsController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SendMessage(int id, string? message, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var user = await _userManager.GetUserAsync(User);
-            var actorName = user?.FullName ?? user?.UserName ?? "Nhân viên";
-            await _claimService.SendMessageAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier)!, actorName, message ?? string.Empty, cancellationToken);
-            TempData["SuccessMessage"] = "Đã gửi lời nhắn cho khách hàng.";
-        }
-        catch (KeyNotFoundException)
-        {
-            return NotFound();
-        }
-        catch (InvalidOperationException exception)
-        {
-            TempData["ErrorMessage"] = exception.Message;
-        }
-
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
     [HttpGet]
     public async Task<IActionResult> Media(int id, CancellationToken cancellationToken)
     {
-        var file = await _claimService.GetMediaFileAsync(id, userId: null, cancellationToken);
+        var file = await _claimService.GetMediaFileAsync(id, requester: null, cancellationToken);
         if (file is null)
         {
             return NotFound();

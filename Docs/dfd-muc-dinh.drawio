@@ -148,7 +148,7 @@
         <mxCell id="l13" value="Sản phẩm, số lượng" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=14;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="446.1" y="589" width="140" height="18" as="geometry" /></mxCell>
         <mxCell id="l14" value="Giỏ hàng, tạm tính" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=14;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="446.1" y="633" width="140" height="18" as="geometry" /></mxCell>
         <mxCell id="l15" value="Thông tin giao hàng,
-yêu cầu hủy đơn" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=14;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="438.6" y="820" width="155" height="36" as="geometry" /></mxCell>
+thanh toán, hủy đơn" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=14;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="438.6" y="820" width="155" height="36" as="geometry" /></mxCell>
         <mxCell id="l16" value="Chi tiết, trạng
 thái đơn hàng" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=#ffffff;strokeColor=none;spacing=0;fontSize=14;fontFamily=Times New Roman;" vertex="1" parent="1"><mxGeometry x="457.1" y="864" width="118" height="36" as="geometry" /></mxCell>
         <mxCell id="l17" value="Yêu cầu, video,

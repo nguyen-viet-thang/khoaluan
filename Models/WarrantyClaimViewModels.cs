@@ -184,6 +184,9 @@ public sealed class ClaimDetailsViewModel
     public string? SerialNumber { get; init; }
 
     public string? CustomerName { get; init; }
+    /// <summary>Claim on a guest order (no account): no order chat, updates go to <see cref="CustomerEmail"/>.</summary>
+    public bool IsGuestClaim { get; init; }
+    public string? CustomerEmail { get; init; }
     /// <summary>Phone number the customer account signs in with (staff only).</summary>
     public string? CustomerAccountPhone { get; init; }
     public string? CustomerPhone { get; init; }
@@ -220,9 +223,11 @@ public sealed class ClaimDetailsViewModel
     public IReadOnlyList<ClaimStatus> AllowedNextStatuses { get; init; } = [];
     /// <summary>The customer's item is physically at the shop (or the brand): rejecting must send it back.</summary>
     public bool ItemAtShop { get; init; }
-    public bool CanMessage { get; init; }
     public int AvailableStock { get; init; }
     public ClaimMediaLimits Limits { get; init; } = new();
+
+    /// <summary>The order's two-way support chat, shown on the claim page (set by the controller).</summary>
+    public OrderChatViewModel? Chat { get; set; }
 }
 
 /// <summary>Staff decision posted from the claim details page.</summary>

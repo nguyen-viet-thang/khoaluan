@@ -4,13 +4,13 @@ OUT|TL|Thông tin đăng nhập (email, mật khẩu)
 OUT|TL|Thông tin cá nhân, mật khẩu mới
 OUT|TL|Yêu cầu đặt lại mật khẩu qua email
 OUT|TL|Sản phẩm, số lượng thêm vào giỏ hàng
-OUT|TL|Thông tin giao hàng, yêu cầu đặt hàng (COD)
+OUT|TL|Thông tin giao hàng, đặt hàng (COD / VNPAY)
 OUT|TL|Yêu cầu hủy đơn hàng
 OUT|TL|Yêu cầu bảo hành / đổi hàng kèm video minh chứng
 OUT|TL|Thông tin gửi hàng, xác nhận đã nhận sản phẩm
 IN|TL|Danh sách, chi tiết sản phẩm, kết quả tìm kiếm
 IN|TL|Giỏ hàng, tạm tính, phí vận chuyển
-IN|TL|Chi tiết, lịch sử và trạng thái đơn hàng
+IN|TL|Chi tiết, trạng thái đơn hàng, thanh toán
 IN|TL|Tiến trình yêu cầu bảo hành, lời nhắn cửa hàng
 IN|TL|Thông báo về đơn hàng và yêu cầu bảo hành
 IN|TL|Email liên kết đặt lại mật khẩu

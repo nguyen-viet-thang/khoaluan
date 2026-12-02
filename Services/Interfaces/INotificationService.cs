@@ -13,27 +13,26 @@ public interface INotificationService
     Task NotifyClaimStatusChangedAsync(
         int claimId,
         string claimCode,
-        string customerUserId,
+        int orderId,
+        string? customerUserId,
         ClaimStatus newStatus,
         ClaimResolution? resolution,
         string? staffNote,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Staff sent the customer a message about a claim without changing its status.</summary>
-    Task NotifyClaimMessageAsync(int claimId, string claimCode, string customerUserId, string message, CancellationToken cancellationToken = default);
 
     /// <summary>Notifies the customer that staff moved their order to a new status.</summary>
     Task NotifyOrderStatusChangedAsync(
         int orderId,
         string orderCode,
-        string customerUserId,
+        string? customerUserId,
         OrderStatus newStatus,
-        decimal totalAmount,
+        decimal amountDue,
         string? cancelReason,
         CancellationToken cancellationToken = default);
 
     /// <summary>Free-form notification to the customer about one of their orders (e.g. refund updates).</summary>
-    Task NotifyCustomerAboutOrderAsync(int orderId, string customerUserId, string title, string message, CancellationToken cancellationToken = default);
+    Task NotifyCustomerAboutOrderAsync(int orderId, string? customerUserId, string title, string message, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Notifies every active Admin/Staff account (in-site + real time).

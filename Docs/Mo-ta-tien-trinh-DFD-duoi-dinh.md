@@ -7,7 +7,7 @@ Sinh tự động từ `Docs/Diagrams/build-dfd-duoi-dinh.ps1`. Mỗi tiến tr�
 | 1 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 1.0: QUẢN LÝ TÀI KHOẢN | 1.1 Đăng ký tài khoản<br>1.2 Xác nhận email<br>1.3 Gửi lại email xác nhận<br>1.4 Đăng nhập<br>1.5 Đăng nhập trang quản lý<br>1.6 Đăng xuất<br>1.7 Cập nhật thông tin cá nhân<br>1.8 Đổi mật khẩu<br>1.9 Xem quyền hạn nhân viên | D1.1 Tài khoản | dfd-tien-trinh-01.drawio / .png |
 | 2 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 2.0: TRA CỨU SẢN PHẨM | 2.1 Xem trang chủ<br>2.2 Xem danh sách sản phẩm<br>2.3 Lọc và sắp xếp sản phẩm<br>2.4 Lọc sản phẩm theo thông số kỹ thuật<br>2.5 Tìm kiếm sản phẩm<br>2.6 Xem chi tiết sản phẩm | D2.1 Danh mục<br>D2.2 Thương hiệu<br>D2.3 Sản phẩm, tồn kho | dfd-tien-trinh-02.drawio / .png |
 | 3 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 3.0: GIỎ HÀNG | 3.1 Thêm sản phẩm vào giỏ hàng<br>3.2 Xem giỏ hàng<br>3.3 Cập nhật số lượng trong giỏ<br>3.4 Xóa sản phẩm khỏi giỏ | D3.1 Sản phẩm, tồn kho<br>D3.2 Giỏ hàng | dfd-tien-trinh-03.drawio / .png |
-| 4 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 4.0: QUẢN LÝ ĐƠN HÀNG | 4.1 Đặt hàng<br>4.2 Xem lịch sử đơn hàng<br>4.3 Xem chi tiết đơn hàng (khách)<br>4.4 Hủy đơn hàng (khách) | D4.1 Sản phẩm, tồn kho<br>D4.2 Giỏ hàng<br>D4.3 Thông báo<br>D4.4 Đơn hàng | dfd-tien-trinh-04.drawio / .png |
+| 4 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 4.0: QUẢN LÝ ĐƠN HÀNG | 4.1 Đặt hàng<br>4.2 Xem lịch sử đơn hàng<br>4.3 Xem chi tiết đơn hàng (khách)<br>4.4 Hủy đơn hàng (khách)<br>4.5 Thanh toán trực tuyến qua VNPAY | D4.1 Sản phẩm, tồn kho<br>D4.2 Giỏ hàng<br>D4.3 Thông báo<br>D4.4 Đơn hàng | dfd-tien-trinh-04.drawio / .png |
 | 5 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 5.0: XỬ LÝ ĐƠN HÀNG | 5.1 Xem danh sách đơn hàng<br>5.2 Tìm kiếm, lọc đơn hàng<br>5.3 Xem chi tiết đơn hàng (cửa hàng)<br>5.4 Cập nhật trạng thái đơn hàng<br>5.5 Hủy đơn hàng (cửa hàng) | D5.1 Đơn hàng<br>D5.2 Thông báo<br>D5.3 Sản phẩm, tồn kho | dfd-tien-trinh-05.drawio / .png |
 | 6 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 6.0: BẢO HÀNH VÀ ĐỔI HÀNG LỖI | 6.1 Tạo yêu cầu bảo hành / đổi hàng lỗi<br>6.2 Xem danh sách và chi tiết yêu cầu bảo hành<br>6.3 Bổ sung bằng chứng<br>6.4 Khai báo thông tin gửi hàng<br>6.5 Hủy yêu cầu bảo hành<br>6.6 Xác nhận đã nhận sản phẩm | D6.1 Đơn hàng<br>D6.2 Chính sách bảo hành<br>D6.3 Yêu cầu bảo hành<br>D6.4 Thông báo | dfd-tien-trinh-06.drawio / .png |
 | 7 | SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 7.0: XỬ LÝ BẢO HÀNH | 7.1 Xem danh sách yêu cầu bảo hành<br>7.2 Xem chi tiết yêu cầu và bằng chứng<br>7.3 Xử lý yêu cầu bảo hành (yêu cầu bổ sung, duyệt, từ chối, nhận hàng, gửi hãng, gửi trả, hoàn tất)<br>7.4 Ghi chú nội bộ<br>7.5 Gửi lời nhắn cho khách hàng | D7.1 Yêu cầu bảo hành<br>D7.2 Sản phẩm, tồn kho<br>D7.3 Thông báo | dfd-tien-trinh-07.drawio / .png |
@@ -58,10 +58,11 @@ Sinh tự động từ `Docs/Diagrams/build-dfd-duoi-dinh.ps1`. Mỗi tiến tr�
 
 | Tiến trình con | Chức năng | Tác nhân | Dữ liệu vào | Dữ liệu ra | Kho dữ liệu (luồng) |
 |:---|:---|:---|:---|:---|:---|
-| 4.1 Đặt hàng | CN20 | Khách hàng | Thông tin giao hàng | Mã đơn hàng, kết quả đặt hàng | D4.1 Sản phẩm, tồn kho – đọc, ghi: Kiểm tra, trừ tồn kho<br>D4.2 Giỏ hàng – đọc, ghi: Đọc và làm trống giỏ<br>D4.3 Thông báo – ghi: Báo đơn mới cho nhân viên<br>D4.4 Đơn hàng – ghi: Lưu đơn hàng mới |
+| 4.1 Đặt hàng | CN20 | Khách hàng | Thông tin giao hàng, phương thức thanh toán | Mã đơn hàng, kết quả đặt hàng | D4.1 Sản phẩm, tồn kho – đọc, ghi: Kiểm tra, trừ tồn kho<br>D4.2 Giỏ hàng – đọc, ghi: Đọc và làm trống giỏ<br>D4.3 Thông báo – ghi: Báo đơn mới cho nhân viên<br>D4.4 Đơn hàng – ghi: Lưu đơn hàng mới |
 | 4.2 Xem lịch sử đơn hàng | CN21 | Khách hàng | Yêu cầu xem lịch sử | Danh sách đơn hàng | D4.4 Đơn hàng – đọc: Đọc đơn hàng của khách |
 | 4.3 Xem chi tiết đơn hàng (khách) | CN22 | Khách hàng | Đơn hàng được chọn | Chi tiết, trạng thái đơn hàng | D4.4 Đơn hàng – đọc: Đọc chi tiết đơn hàng |
 | 4.4 Hủy đơn hàng (khách) | CN23 | Khách hàng | Yêu cầu hủy đơn | Kết quả hủy đơn | D4.1 Sản phẩm, tồn kho – đọc, ghi: Hoàn lại tồn kho<br>D4.3 Thông báo – ghi: Báo đơn bị hủy<br>D4.4 Đơn hàng – đọc, ghi: Chuyển trạng thái đã hủy |
+| 4.5 Thanh toán trực tuyến qua VNPAY | CN70 | Khách hàng | Yêu cầu thanh toán đơn hàng | Kết quả thanh toán | D4.4 Đơn hàng – đọc, ghi: Đọc số tiền, ghi nhận đã thanh toán |
 
 ## SƠ ĐỒ LUỒNG DỮ LIỆU TIẾN TRÌNH 5.0: XỬ LÝ ĐƠN HÀNG
 

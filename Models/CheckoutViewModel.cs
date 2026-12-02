@@ -38,6 +38,15 @@ public sealed class CheckoutViewModel
     [StringLength(20)]
     public string? Longitude { get; set; }
 
+    /// <summary>Contact email of a guest (no account): order confirmation, updates and the order lookup use it.</summary>
+    [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [StringLength(256)]
+    [Display(Name = "Email")]
+    public string? CustomerEmail { get; set; }
+
+    /// <summary>Checking out without an account (set by the controller, never bound from the form).</summary>
+    public bool IsGuest { get; set; }
+
     /// <summary>Add these delivery details to the address book after ordering.</summary>
     public bool SaveAddress { get; set; } = true;
 
