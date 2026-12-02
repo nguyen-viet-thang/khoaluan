@@ -318,7 +318,10 @@
     color: #fff;
 }
 
-.store-header__badge {
+/* ".store-header__icon .store-header__badge" beats ".store-header__icon span { color: inherit }",
+   which otherwise turned the count dark. */
+.store-header__badge,
+.store-header__icon .store-header__badge {
     align-items: center;
     background: #e53935;
     border: 2px solid #fff;
