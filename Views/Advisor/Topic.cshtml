@@ -1,0 +1,82 @@
+@model PopPop.Models.AdvisorTopicPageViewModel
+@{
+    var topic = Model.Topic;
+    ViewData["Title"] = $"{topic.Title} · Tư vấn sản phẩm";
+    var required = string.Join(",", topic.RequiredKeys);
+}
+
+<section class="advisor-hero">
+    <div class="container">
+        <a class="advisor-hero__back" asp-action="Index"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Tư vấn sản phẩm</a>
+        <span class="advisor-hero__eyebrow"><i class="fa @topic.Icon" aria-hidden="true"></i> Tư vấn @topic.Title.ToLowerInvariant()</span>
+        <h1>@topic.Title hợp với bạn</h1>
+        <p>@topic.Tagline Trả lời @topic.Questions.Count(question => !question.Optional) câu hỏi, kết quả cập nhật ngay khi bạn đổi lựa chọn.</p>
+    </div>
+</section>
+
+<section class="advisor section_gap_bottom">
+    <div class="container">
+        <div class="advisor__grid">
+            <form class="advisor-quiz" id="advisor-form" method="get" asp-action="Topic" asp-route-id="@topic.Slug"
+                  data-results-url="@Url.Action("TopicResults", "Advisor", new { id = topic.Slug })" data-required="@required">
+                @for (var index = 0; index < topic.Questions.Count; index++)
+                {
+                    var question = topic.Questions[index];
+                    var answer = Model.Answers[question.Key];
+                    <fieldset class="advisor-quiz__group">
+                        <legend>@(index + 1). @question.Title @if (question.Optional) { <small>(không bắt buộc)</small> }</legend>
+                        @if (question.Help is not null)
+                        {
+                            <p class="advisor-quiz__help"><i class="fa fa-info-circle" aria-hidden="true"></i> @question.Help</p>
+                        }
+                        @if (question.Compact)
+                        {
+                            <div class="advisor-quiz__chips">
+                                @foreach (var choice in question.Choices)
+                                {
+                                    var isChecked = answer is null ? question.Optional && choice.Value == "any" : string.Equals(answer, choice.Value, StringComparison.OrdinalIgnoreCase);
+                                    <label class="advisor-chip">
+                                        <input type="radio" name="@question.Key" value="@choice.Value" required="@(!question.Optional)" checked="@isChecked" />
+                                        <span>@choice.Label</span>
+                                    </label>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="advisor-quiz__options">
+                                @foreach (var choice in question.Choices)
+                                {
+                                    <label class="advisor-option">
+                                        <input type="radio" name="@question.Key" value="@choice.Value" required="@(!question.Optional)"
+                                               checked="@string.Equals(answer, choice.Value, StringComparison.OrdinalIgnoreCase)" />
+                                        <span class="advisor-option__body">
+                                            <i class="fa @(choice.Icon ?? "fa-circle-o")" aria-hidden="true"></i>
+                                            <strong>@choice.Label</strong>
+                                            @if (choice.Note is not null) { <small>@choice.Note</small> }
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                        }
+                    </fieldset>
+                }
+                <div class="advisor-quiz__actions">
+                    <button type="submit" class="primary-btn" id="advisor-submit">Xem gợi ý</button>
+                    @if (Model.Result is not null)
+                    {
+                        <a asp-action="Topic" asp-route-id="@topic.Slug" class="advisor-quiz__reset">Làm lại từ đầu</a>
+                    }
+                </div>
+            </form>
+
+            <div class="advisor-results" id="advisor-results" aria-live="polite">
+                <partial name="_TopicResults" model="Model.Result" />
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/advisor.js" asp-append-version="true"></script>
+}

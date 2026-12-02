@@ -1,4 +1,4 @@
-# PopPop
+﻿# PopPop
 <div align="center">
 
 ![PopPop Logo](wwwroot/img/logo.png)
@@ -77,9 +77,11 @@ Mở trình duyệt tại http://localhost:5263. Hoặc mở `PopPop.slnx` trong
 
 | Vai trò | Trang đăng nhập | Tài khoản | Mật khẩu |
 |---|---|---|---|
-| Admin | `/admin/login` | 0900000000 | Admin@123 |
-| Nhân viên | `/admin/login` | 0911222301 | PopPop@123 |
-| Khách hàng | `/Identity/Account/Login` | 0901234501 | PopPop@123 |
+| Admin | `/admin/login` | admin@poppop.test | Admin@123 |
+| Nhân viên | `/admin/login` | nhanvien01@poppop.test (đến nhanvien02) | PopPop@123 |
+| Khách hàng | `/login` | khach01@poppop.test (đến khach10) | PopPop@123 |
+
+> Đăng nhập chỉ bằng email. Số điện thoại chỉ là thông tin liên hệ (hệ thống không xác thực số điện thoại).
 
 > Chỉ dùng cho môi trường chạy thử trên máy cá nhân.
 

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -29,8 +29,8 @@ public sealed class AdminLoginModel : PageModel
 
     public sealed class InputModel
     {
-        [Required(ErrorMessage = "Vui lòng nhập Gmail hoặc số điện thoại.")]
-        public string PhoneNumber { get; set; } = string.Empty;
+        [Required(ErrorMessage = "Vui lòng nhập email.")]
+        public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Mật khẩu không được để trống.")]
         [DataType(DataType.Password)]
@@ -63,7 +63,7 @@ public sealed class AdminLoginModel : PageModel
             return Page();
         }
 
-        var user = await FindManagementUserAsync(Input.PhoneNumber);
+        var user = await FindManagementUserAsync(Input.Email);
         if (user is null)
         {
             ModelState.AddModelError(string.Empty, "Thông tin đăng nhập không hợp lệ hoặc tài khoản không có quyền truy cập khu vực quản trị.");
@@ -110,40 +110,19 @@ public sealed class AdminLoginModel : PageModel
     }
 
     /// <summary>
-    /// Staff sign in with their Gmail (their phone number also works); the admin and older staff
-    /// accounts use the phone number that is their user name.
+    /// Admin and staff sign in with their email only. The phone number is contact info: the shop has no
+    /// phone verification, so it is never used to identify an account.
     /// </summary>
     private async Task<User?> FindManagementUserAsync(string login)
     {
         var value = login.Trim();
-        if (value.Contains('@'))
-        {
-            var email = EmailConfirmationLink.Normalize(value);
-            return await _userManager.FindByNameAsync(email) ?? await _userManager.FindByEmailAsync(email);
-        }
-
-        var phone = PopPop.Services.Implementations.PhoneNumberFormatter.Normalize(value);
-        if (!PopPop.Services.Implementations.PhoneNumberFormatter.IsValid(phone))
+        if (!System.Text.RegularExpressions.Regex.IsMatch(value, EmailConfirmationLink.EmailAddressPattern))
         {
             return null;
         }
 
-        var byUserName = await _userManager.FindByNameAsync(phone!);
-        if (byUserName is not null)
-        {
-            return byUserName;
-        }
-
-        var samePhone = await _userManager.Users.Where(user => user.PhoneNumber == phone).ToListAsync();
-        foreach (var candidate in samePhone)
-        {
-            if (await GetManagementDestinationAsync(candidate) is not null)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
+        var email = EmailConfirmationLink.Normalize(value);
+        return await _userManager.FindByNameAsync(email) ?? await _userManager.FindByEmailAsync(email);
     }
 
     private async Task<string?> GetManagementDestinationAsync(User user)

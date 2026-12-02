@@ -1,4 +1,4 @@
-@model PopPop.Models.OrderDetailsViewModel
+﻿@model PopPop.Models.OrderDetailsViewModel
 @using PopPop.Data.Entities.Enums
 
 @{
@@ -24,8 +24,9 @@
     var currentStep = Array.FindIndex(trackingSteps, step => step.Status == Model.Status);
 }
 
-<section class="section_gap">
+<section class="section_gap" data-live-region="orders" data-live-id="@Model.Id">
     <div class="container">
+        <a asp-controller="Orders" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Đơn hàng của tôi</a>
         @if (TempData["OrderSuccess"] is string orderSuccess)
         {
             <div class="alert alert-success" role="alert">@orderSuccess</div>
@@ -38,6 +39,30 @@
             Đơn hàng <strong>@Model.OrderCode</strong> — <strong>@statusText</strong>
         </div>
 
+        @if (Model.PaymentDeadline is { } paymentDeadline)
+        {
+            var secondsLeft = Math.Max(0, (int)(paymentDeadline - DateTime.UtcNow).TotalSeconds);
+            <div class="order-pay-card" id="order-pay-card" data-seconds-left="@secondsLeft">
+                <div class="order-pay-card__info">
+                    <i class="fa fa-clock-o" aria-hidden="true"></i>
+                    <div>
+                        <strong>Đơn hàng đang chờ thanh toán VNPAY: @Model.TotalAmount.ToString("N0") ₫</strong>
+                        <span>
+                            Vui lòng thanh toán trước @PopPop.Services.Implementations.ShopClock.ToLocal(paymentDeadline).ToString("HH:mm dd/MM")
+                            (còn <b id="order-pay-countdown">@(secondsLeft / 60):@((secondsLeft % 60).ToString("00"))</b>). Quá hạn, đơn sẽ tự hủy và sản phẩm được trả lại kho.
+                        </span>
+                    </div>
+                </div>
+                <div class="order-pay-card__actions">
+                    <a asp-controller="Orders" asp-action="Pay" asp-route-id="@Model.Id" class="primary-btn" id="order-pay-now"><i class="fa fa-credit-card" aria-hidden="true"></i> Thanh toán ngay</a>
+                    <form asp-controller="Orders" asp-action="SwitchToCod" asp-route-id="@Model.Id" method="post"
+                          onsubmit="return confirm('Chuyển đơn @Model.OrderCode sang thanh toán khi nhận hàng (COD)?');">
+                        <button type="submit" class="btn btn-outline-secondary"><i class="fa fa-money" aria-hidden="true"></i> Đổi sang COD</button>
+                    </form>
+                </div>
+            </div>
+        }
+
         <div class="row">
             <div class="col-lg-6">
                 <h4>Thông tin đơn hàng</h4>
@@ -45,20 +70,37 @@
                 <p><strong>Ngày đặt:</strong> @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 <p><strong>Cập nhật gần nhất:</strong> @Model.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 <p><strong>Phương thức thanh toán:</strong> @(Model.PaymentMethod == PaymentMethod.VnPay ? "VNPAY" : "Thanh toán khi nhận hàng (COD)")</p>
-                <p><strong>Trạng thái thanh toán:</strong> @(Model.PaymentStatus == PaymentStatus.Paid ? "Đã thanh toán" : "Chưa thanh toán")</p>
-                @if (Model.PaymentMethod == PaymentMethod.VnPay
-                    && Model.PaymentStatus != PaymentStatus.Paid
-                    && Model.Status != OrderStatus.Cancelled)
-                {
-                    <a asp-controller="Orders" asp-action="Pay" asp-route-id="@Model.Id" class="btn btn-primary">Thử thanh toán VNPAY</a>
-                }
+                <p><strong>Trạng thái thanh toán:</strong> @OrderDisplay.PaymentStatusText(Model.PaymentStatus, Model.AwaitingOnlinePayment)</p>
                 @if (Model.PaidAt.HasValue)
                 {
                     <p><strong>Thanh toán lúc:</strong> @Model.PaidAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 }
+                @if (Model.PaymentStatus == PaymentStatus.RefundPending)
+                {
+                    <div class="alert alert-warning" role="status">
+                        Đơn hàng đã hủy nhưng bạn đã thanh toán <strong>@Model.TotalAmount.ToString("N0") ₫</strong> qua VNPAY.
+                        Cửa hàng sẽ hoàn lại toàn bộ số tiền và gửi thông báo cho bạn khi hoàn xong.
+                    </div>
+                }
+                else if (Model.PaymentStatus == PaymentStatus.Refunded)
+                {
+                    <div class="alert alert-success" role="status">
+                        Đã hoàn <strong>@Model.TotalAmount.ToString("N0") ₫</strong>
+                        @if (Model.RefundedAt.HasValue)
+                        {
+                            <text>lúc @Model.RefundedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</text>
+                        }
+                        (mã giao dịch: @Model.RefundReference). Tùy ngân hàng, tiền có thể mất vài ngày làm việc để về tài khoản.
+                    </div>
+                }
                 <p><strong>Người nhận:</strong> @Model.RecipientName</p>
                 <p><strong>Số điện thoại:</strong> @Model.RecipientPhone</p>
-                <p><strong>Địa chỉ:</strong> @Model.ShippingAddress</p>
+                <p><strong>Địa chỉ:</strong> @Model.ShippingAddress
+                    @if (Model.ShippingLatitude is { } lat && Model.ShippingLongitude is { } lng)
+                    {
+                        <a href="@PopPop.Models.MapLinks.Google(lat, lng)" target="_blank" rel="noopener" class="ml-1"><i class="fa fa-map-marker" aria-hidden="true"></i> Xem bản đồ</a>
+                    }
+                </p>
                 @if (!string.IsNullOrWhiteSpace(Model.Note))
                 {
                     <p><strong>Ghi chú:</strong> @Model.Note</p>
@@ -135,6 +177,11 @@
             <p class="text-muted mt-2 mb-0">Trạng thái được cập nhật bởi nhân viên cửa hàng.</p>
         </div>
 
+        @if (Model.Chat is not null)
+        {
+            <div class="mt-4"><partial name="_OrderChat" model="Model.Chat" /></div>
+        }
+
         @if (Model.CanCancel)
         {
             <div class="card mt-4">
@@ -180,13 +227,33 @@
                     @if (Model.Status == OrderStatus.Completed)
                     {
                         <p class="text-muted mb-2">Sản phẩm bị lỗi khi nhận hàng hoặc gặp lỗi thuộc diện bảo hành của hãng? Gửi yêu cầu kèm video minh chứng. Cửa hàng không đổi hàng vì không vừa ý.</p>
-                        <a asp-controller="Claims" asp-action="Create" asp-route-orderId="@Model.Id" class="btn btn-outline-primary">Yêu cầu bảo hành / đổi hàng</a>
+                        <a asp-controller="Claims" asp-action="Create" asp-route-orderId="@Model.Id" class="btn btn-outline-primary"><i class="fa fa-shield" aria-hidden="true"></i> Yêu cầu bảo hành / đổi hàng</a>
                     }
                 </div>
             </div>
         }
 
-        <a asp-controller="Orders" asp-action="Index" class="btn btn-outline-primary mt-4">Đơn hàng của tôi</a>
-        <a asp-controller="Home" asp-action="Index" class="primary-btn mt-4">Tiếp tục mua sắm</a>
     </div>
 </section>
+
+@if (Model.AwaitingOnlinePayment)
+{
+    <script>
+        (function () {
+            var card = document.getElementById('order-pay-card');
+            var label = document.getElementById('order-pay-countdown');
+            if (!card || !label) return;
+            var left = parseInt(card.dataset.secondsLeft, 10) || 0;
+            var timer = setInterval(function () {
+                left = Math.max(0, left - 1);
+                label.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+                if (left === 0) {
+                    clearInterval(timer);
+                    card.classList.add('is-expired');
+                    document.getElementById('order-pay-now')?.remove();
+                    label.textContent = 'hết hạn';
+                }
+            }, 1000);
+        })();
+    </script>
+}

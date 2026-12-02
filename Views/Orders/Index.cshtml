@@ -1,4 +1,4 @@
-@model PopPop.Models.CustomerOrdersViewModel
+﻿@model PopPop.Models.CustomerOrdersViewModel
 @using PopPop.Data.Entities.Enums
 
 @{
@@ -15,19 +15,22 @@
     };
 }
 
-<section class="section_gap">
+<section class="section_gap" data-live-region="orders">
     <div class="container">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
             <div>
                 <h2>Đơn hàng của tôi</h2>
                 <p class="text-muted mb-0">Theo dõi xác nhận, chuẩn bị và giao hàng.</p>
             </div>
-            <a asp-controller="Home" asp-action="Index" class="primary-btn">Tiếp tục mua sắm</a>
         </div>
 
         @if (Model.Orders.Count == 0)
         {
-            <div class="alert alert-info">Bạn chưa có đơn hàng nào.</div>
+            <div class="store-empty">
+                <i class="fa fa-list-alt" aria-hidden="true"></i>
+                <p>Bạn chưa có đơn hàng nào.</p>
+                <a asp-controller="Products" asp-action="Index" class="primary-btn">Xem sản phẩm</a>
+            </div>
         }
         else
         {
@@ -46,11 +49,18 @@
                         @foreach (var order in Model.Orders)
                         {
                             <tr>
-                                <td><strong>@order.OrderCode</strong></td>
+                                <td>
+                                    <strong>@order.OrderCode</strong>
+                                    @if (order.UnreadMessages > 0)
+                                    {
+                                        <a class="store-msg-badge" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" asp-fragment="order-chat"
+                                           title="Cửa hàng đã trả lời @order.UnreadMessages tin nhắn"><i class="fa fa-comment" aria-hidden="true"></i> @order.UnreadMessages tin mới</a>
+                                    }
+                                </td>
                                 <td>@order.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                                 <td><span class="badge @StatusClass(order.Status)">@order.StatusText</span></td>
                                 <td>@order.TotalAmount.ToString("N0") ₫</td>
-                                <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-primary">Theo dõi đơn</a></td>
+                                <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-outline-primary"><i class="fa fa-map-marker" aria-hidden="true"></i> Theo dõi</a></td>
                             </tr>
                         }
                     </tbody>

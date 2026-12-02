@@ -1,8 +1,9 @@
-@model PopPop.Models.CheckoutViewModel
+﻿@model PopPop.Models.CheckoutViewModel
 @using PopPop.Data.Entities.Enums
 
 @{
     ViewData["Title"] = "Xác nhận đặt hàng";
+    var mapOptions = new PopPop.Models.MapPickerOptions("Latitude", "Longitude", "ShippingAddress");
 }
 
 <section class="banner-area organic-breadcrumb">
@@ -27,24 +28,57 @@
                     <div class="col-lg-8">
                         <h3>Thông tin nhận hàng</h3>
                         <div asp-validation-summary="ModelOnly" class="col-md-12 text-danger"></div>
+                        @if (Model.SavedAddresses.Count > 0)
+                        {
+                            <div class="checkout-addresses" role="radiogroup" aria-label="Chọn địa chỉ đã lưu">
+                                @foreach (var address in Model.SavedAddresses)
+                                {
+                                    var selected = address.AddressLine == Model.ShippingAddress && address.PhoneNumber == PopPop.Services.Implementations.PhoneNumberFormatter.Normalize(Model.RecipientPhone);
+                                    <label class="checkout-address">
+                                        <input type="radio" name="savedAddress" value="@address.Id" checked="@selected"
+                                               data-name="@address.RecipientName" data-phone="@address.PhoneNumber" data-line="@address.AddressLine"
+                                               data-lat="@PopPop.Models.Coordinates.Format(address.Latitude)" data-lng="@PopPop.Models.Coordinates.Format(address.Longitude)" />
+                                        <span class="checkout-address__body">
+                                            <strong><i class="fa fa-home" aria-hidden="true"></i> @address.Label @if (address.IsDefault) { <em>Mặc định</em> }</strong>
+                                            <small>@address.RecipientName · @address.PhoneNumber</small>
+                                            <small>@address.AddressLine</small>
+                                            @if (address.HasLocation) { <small class="checkout-address__pin"><i class="fa fa-map-marker" aria-hidden="true"></i> Đã ghim bản đồ</small> }
+                                        </span>
+                                    </label>
+                                }
+                                <label class="checkout-address checkout-address--new">
+                                    <input type="radio" name="savedAddress" value="" />
+                                    <span class="checkout-address__body"><strong><i class="fa fa-plus" aria-hidden="true"></i> Địa chỉ khác</strong><small>Nhập địa chỉ mới</small></span>
+                                </label>
+                            </div>
+                            <a asp-area="Identity" asp-page="/Account/Manage/Addresses" class="checkout-addresses__manage"><i class="fa fa-address-book-o" aria-hidden="true"></i> Quản lý sổ địa chỉ</a>
+                        }
+                        <input type="hidden" asp-for="Latitude" />
+                        <input type="hidden" asp-for="Longitude" />
                         <div class="row contact_form">
-                            <div class="col-md-12 form-group p_star">
+                            <div class="col-md-12 form-group">
                                 <label asp-for="RecipientName" class="sr-only"></label>
-                                <input asp-for="RecipientName" class="form-control" />
-                                <span class="placeholder" data-placeholder="Tên người nhận"></span>
+                                <input asp-for="RecipientName" class="form-control" placeholder="Tên người nhận *" autocomplete="name" />
                                 <span asp-validation-for="RecipientName" class="text-danger"></span>
                             </div>
-                            <div class="col-md-12 form-group p_star">
+                            <div class="col-md-12 form-group">
                                 <label asp-for="RecipientPhone" class="sr-only"></label>
-                                <input asp-for="RecipientPhone" class="form-control" />
-                                <span class="placeholder" data-placeholder="Số điện thoại"></span>
+                                <input asp-for="RecipientPhone" class="form-control" placeholder="Số điện thoại *" inputmode="tel" autocomplete="tel" />
                                 <span asp-validation-for="RecipientPhone" class="text-danger"></span>
                             </div>
-                            <div class="col-md-12 form-group p_star">
+                            <div class="col-md-12 form-group">
                                 <label asp-for="ShippingAddress" class="sr-only"></label>
-                                <input asp-for="ShippingAddress" class="form-control" />
-                                <span class="placeholder" data-placeholder="Địa chỉ giao hàng"></span>
+                                <input asp-for="ShippingAddress" class="form-control" placeholder="Địa chỉ giao hàng (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành) *" autocomplete="street-address" />
                                 <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <details class="checkout-map" open="@(!string.IsNullOrEmpty(Model.Latitude))">
+                                    <summary><i class="fa fa-map-marker" aria-hidden="true"></i> Ghim vị trí trên bản đồ <small>(không bắt buộc, giúp shipper tìm đúng nhà)</small></summary>
+                                    <partial name="_MapPicker" model="mapOptions" />
+                                </details>
+                            </div>
+                            <div class="col-md-12 form-group checkout-save" id="checkout-save" hidden="@(!Model.SaveAddress)">
+                                <label class="mb-0"><input asp-for="SaveAddress" /> Lưu địa chỉ này vào sổ địa chỉ</label>
                             </div>
                             <div class="col-md-12 form-group">
                                 <label asp-for="Note" class="sr-only"></label>
@@ -91,24 +125,36 @@
                                     <p class="text-muted small mb-2">Mua thêm <strong>@Model.AmountToFreeShipping.ToString("N0") ₫</strong> để được miễn phí giao hàng (đơn từ @Model.FreeShippingThreshold.ToString("N0") ₫).</p>
                                 }
 
-                                <div class="payment_item">
-                                    <label class="d-block">
-                                        <input asp-for="PaymentMethod" type="radio" value="@((int)PaymentMethod.CashOnDelivery)" />
-                                        <strong>Thanh toán khi nhận hàng (COD)</strong>
+                                <fieldset class="checkout-pay" aria-label="Phương thức thanh toán">
+                                    <label class="checkout-pay__option">
+                                        <input type="radio" name="PaymentMethod" value="@PaymentMethod.CashOnDelivery"
+                                               checked="@(Model.PaymentMethod != PaymentMethod.VnPay || !Model.VnPayAvailable)" />
+                                        <span class="checkout-pay__body">
+                                            <strong><i class="fa fa-money" aria-hidden="true"></i> Thanh toán khi nhận hàng (COD)</strong>
+                                            <small>Trả tiền mặt cho nhân viên giao hàng sau khi kiểm tra đủ sản phẩm.</small>
+                                        </span>
                                     </label>
-                                    <p>Bạn thanh toán bằng tiền mặt cho nhân viên giao hàng khi nhận và kiểm tra đủ sản phẩm.</p>
-                                </div>
-                                <div class="payment_item">
-                                    <label class="d-block">
-                                        <input asp-for="PaymentMethod" type="radio" value="@((int)PaymentMethod.VnPay)" />
-                                        <strong>Thanh toán trực tuyến qua VNPAY</strong>
+                                    <label class="checkout-pay__option @(Model.VnPayAvailable ? string.Empty : "is-disabled")">
+                                        <input type="radio" name="PaymentMethod" value="@PaymentMethod.VnPay"
+                                               checked="@(Model.PaymentMethod == PaymentMethod.VnPay && Model.VnPayAvailable)" disabled="@(!Model.VnPayAvailable)" />
+                                        <span class="checkout-pay__body">
+                                            <strong><i class="fa fa-credit-card" aria-hidden="true"></i> Thanh toán trực tuyến qua VNPAY</strong>
+                                            @if (Model.VnPayAvailable)
+                                            {
+                                                <small>Thẻ ATM, Internet Banking, thẻ quốc tế hoặc QR. Đơn được giữ hàng trong @Model.VnPayTimeoutMinutes phút để bạn thanh toán.</small>
+                                            }
+                                            else
+                                            {
+                                                <small>Tạm thời chưa khả dụng.</small>
+                                            }
+                                        </span>
                                     </label>
-                                    <p>Chuyển đến cổng VNPAY an toàn để thanh toán bằng thẻ hoặc ngân hàng.</p>
-                                </div>
+                                </fieldset>
                                 <span asp-validation-for="PaymentMethod" class="text-danger"></span>
-                                <button type="submit" class="primary-btn mt-3 w-100">Đặt hàng / Thanh toán</button>
+                                <button type="submit" class="primary-btn mt-3 w-100" id="checkout-submit"
+                                        data-cod-text="Đặt hàng" data-vnpay-text="Đặt hàng &amp; thanh toán VNPAY">Đặt hàng</button>
                             }
-                            <a asp-controller="Cart" asp-action="Index" class="d-block mt-3">Quay lại giỏ hàng</a>
+                            <a asp-controller="Cart" asp-action="Index" class="store-back mt-3"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Quay lại giỏ hàng</a>
                         </div>
                     </div>
                 </div>
@@ -119,4 +165,58 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var form = document.querySelector('.checkout_area form');
+            var button = document.getElementById('checkout-submit');
+            if (!form || !button) return;
+            function syncLabel() {
+                var vnpay = form.querySelector('input[name="PaymentMethod"][value="VnPay"]:checked');
+                button.textContent = vnpay ? button.dataset.vnpayText : button.dataset.codText;
+            }
+            form.addEventListener('change', syncLabel);
+            syncLabel();
+            // Saved addresses fill the delivery fields (and the map pin) in one click.
+            const fields = {
+                name: document.getElementById('RecipientName'),
+                phone: document.getElementById('RecipientPhone'),
+                line: document.getElementById('ShippingAddress'),
+                lat: document.getElementById('Latitude'),
+                lng: document.getElementById('Longitude')
+            };
+            const saveBox = document.getElementById('checkout-save');
+            const saveInput = document.getElementById('SaveAddress');
+            const picker = document.querySelector('.checkout-map .map-picker');
+            form.querySelectorAll('input[name="savedAddress"]').forEach(radio => radio.addEventListener('change', () => {
+                const data = radio.dataset;
+                const isNew = !radio.value;
+                fields.name.value = isNew ? fields.name.value : data.name;
+                fields.phone.value = isNew ? fields.phone.value : data.phone;
+                fields.line.value = isNew ? '' : data.line;
+                fields.lat.value = isNew ? '' : (data.lat || '');
+                fields.lng.value = isNew ? '' : (data.lng || '');
+                saveBox.hidden = !isNew;
+                saveInput.checked = isNew;
+                const lat = parseFloat(fields.lat.value), lng = parseFloat(fields.lng.value);
+                picker?.dispatchEvent(new CustomEvent('map-picker:set', { detail: Number.isNaN(lat) ? {} : { lat, lng } }));
+                if (isNew) fields.line.focus();
+            }));
+            // Typing a different address than the selected saved one means "another address".
+            fields.line.addEventListener('input', () => {
+                const checked = form.querySelector('input[name="savedAddress"]:checked');
+                if (checked && checked.value && fields.line.value !== checked.dataset.line) {
+                    form.querySelector('input[name="savedAddress"][value=""]').checked = true;
+                    saveBox.hidden = false;
+                    saveInput.checked = true;
+                }
+            });
+
+            // One click = one order: block double submits while the request is in flight.
+            form.addEventListener('submit', function () {
+                if (window.jQuery && jQuery(form).valid && !jQuery(form).valid()) return;
+                button.disabled = true;
+                button.textContent = 'Đang xử lý...';
+            });
+        })();
+    </script>
 }

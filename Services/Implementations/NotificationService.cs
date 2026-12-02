@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 using PopPop.Data.Entities;
 using PopPop.Data.Entities.Enums;
 using PopPop.Hubs;
@@ -66,6 +66,14 @@ public sealed class NotificationService : INotificationService
         await NotifyCustomerAsync(customerUserId, title, message, $"/Orders/Details/{orderId}", cancellationToken);
     }
 
+    public Task NotifyCustomerAboutOrderAsync(
+        int orderId,
+        string customerUserId,
+        string title,
+        string message,
+        CancellationToken cancellationToken = default) =>
+        NotifyCustomerAsync(customerUserId, title, message, $"/Orders/Details/{orderId}", cancellationToken);
+
     /// <summary>
     /// Stores the notification and pushes it to the customer's open tabs (the shop does not use email).
     /// Never throws: the business action that triggered it has already been committed.
@@ -97,12 +105,21 @@ public sealed class NotificationService : INotificationService
                 new NotificationPush(notification.Id, notification.Title, notification.Message,
                     $"/Notifications/Open/{notification.Id}", ShopClock.ToLocal(notification.CreatedAt).ToString("dd/MM HH:mm")),
                 cancellationToken);
+
+            // 3. Open pages showing this order/claim (the customer's and every staff member's) refresh themselves.
+            var staffIds = await _notificationRepository.GetActiveStaffUserIdsAsync(cancellationToken);
+            await PushDataChangedAsync(url, staffIds.Append(customerUserId), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             _logger.LogError(exception, "Could not create/push notification for user {UserId}: {Title}", customerUserId, title);
         }
     }
+
+    /// <summary>Tells the recipients' open tabs that the order/claim at <paramref name="url"/> changed.</summary>
+    private Task PushDataChangedAsync(string url, IEnumerable<string> userIds, CancellationToken cancellationToken) =>
+        _hubContext.Clients.Users(userIds.Distinct().ToList())
+            .SendAsync(NotificationHub.DataChangedEvent, new DataChangedPush(url), cancellationToken);
 
     public async Task NotifyStaffAsync(string title, string? message, string url, CancellationToken cancellationToken = default)
     {
@@ -135,11 +152,45 @@ public sealed class NotificationService : INotificationService
                         $"/Notifications/Open/{notification.Id}", ShopClock.ToLocal(now).ToString("dd/MM HH:mm")),
                     cancellationToken);
             }
+
+            await PushDataChangedAsync(url, staffIds, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // The customer's action already succeeded; a notification problem must not turn it into an error page.
             _logger.LogError(exception, "Could not notify staff: {Title}", title);
+        }
+    }
+
+    public async Task NotifyOrderMessageAsync(
+        int orderId,
+        string orderCode,
+        string customerUserId,
+        bool fromStaff,
+        string body,
+        CancellationToken cancellationToken = default)
+    {
+        var preview = body.Length > 160 ? body[..160] + "…" : body;
+        if (fromStaff)
+        {
+            await NotifyCustomerAsync(customerUserId, $"Cửa hàng trả lời về đơn {orderCode}", preview,
+                $"/Orders/Details/{orderId}#order-chat", cancellationToken);
+        }
+        else
+        {
+            await NotifyStaffAsync($"Khách nhắn về đơn {orderCode}", preview,
+                $"/Staff/Orders/Details/{orderId}#order-chat", cancellationToken);
+        }
+
+        try
+        {
+            var staffIds = await _notificationRepository.GetActiveStaffUserIdsAsync(cancellationToken);
+            await _hubContext.Clients.Users(staffIds.Append(customerUserId).Distinct().ToList())
+                .SendAsync(NotificationHub.OrderMessageEvent, new OrderMessagePush(orderId), cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "Could not push order message event for order {OrderId}", orderId);
         }
     }
 

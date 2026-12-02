@@ -1,7 +1,10 @@
-@model PopPop.Models.ProductDetailsViewModel
+﻿@model PopPop.Models.ProductDetailsViewModel
 
 @{
     ViewData["Title"] = Model.Name;
+    var racketFit = ViewData["RacketFit"] as PopPop.Models.RacketMatch;
+    int? suggestedVariantId = racketFit?.VariantId;
+    var fitPanel = new PopPop.Models.RacketFitPanel(racketFit, racketFit is not null || ViewData["IsRacket"] is true);
 }
 
 <section class="product_image_area section_gap">
@@ -30,6 +33,14 @@
             </div>
 
             <div class="col-lg-6 product-details">
+                <nav class="store-crumbs" aria-label="Vị trí trang">
+                    <a asp-controller="Products" asp-action="Index"><i class="fa fa-th-large" aria-hidden="true"></i> Sản phẩm</a>
+                    @if (!string.IsNullOrWhiteSpace(Model.CategoryName))
+                    {
+                        <span class="lnr lnr-chevron-right" aria-hidden="true"></span>
+                        <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@Model.CategoryId">@Model.CategoryName</a>
+                    }
+                </nav>
                 <h2>@Model.Name</h2>
                 @if (!string.IsNullOrWhiteSpace(Model.BrandName))
                 {
@@ -63,6 +74,19 @@
                     </table>
                 }
 
+                <partial name="_RacketFit" model="fitPanel" />
+                @if (ViewData["AdvisorTopic"] is PopPop.Models.AdvisorTopicInfo advisorTopic)
+                {
+                    <a class="racket-fit racket-fit--cta" asp-controller="Advisor" asp-action="Topic" asp-route-id="@advisorTopic.Slug">
+                        <i class="fa @advisorTopic.Icon" aria-hidden="true"></i>
+                        <span>
+                            <strong>Chưa chắc chọn @advisorTopic.Title.ToLowerInvariant() nào?</strong>
+                            @advisorTopic.Tagline
+                        </span>
+                        <span class="lnr lnr-arrow-right" aria-hidden="true"></span>
+                    </a>
+                }
+
                 @if (Model.Variants.Count == 0)
                 {
                     <div class="alert alert-secondary">Sản phẩm chưa có mẫu hoặc kích cỡ.</div>
@@ -73,13 +97,13 @@
                         <div class="form-group">
                             <label for="productVariantId">Chọn mẫu / kích cỡ</label>
                             <select id="productVariantId" name="productVariantId" class="form-control" required>
-                                <option value="" selected disabled>-- Chọn mẫu / kích cỡ --</option>
+                                <option value="" selected="@(suggestedVariantId is null)" disabled>-- Chọn mẫu / kích cỡ --</option>
                                 @foreach (var variant in Model.Variants)
                                 {
                                     var availabilityText = variant.IsAvailable
                                         ? $"Còn hàng: {variant.StockQuantity}"
                                         : variant.StockQuantity > 0 ? "Ngừng kinh doanh" : "Hết hàng";
-                                    <option value="@variant.Id" disabled="@(!variant.IsAvailable)">
+                                    <option value="@variant.Id" disabled="@(!variant.IsAvailable)" selected="@(variant.IsAvailable && variant.Id == suggestedVariantId)">
                                         @variant.Label — @variant.Price.ToString("N0") ₫ — @availabilityText
                                     </option>
                                 }
@@ -93,13 +117,13 @@
 
                         @if (Model.HasAvailableVariants && User.Identity?.IsAuthenticated == true)
                         {
-                            <button type="submit" class="primary-btn">Thêm vào giỏ hàng</button>
+                            <button type="submit" class="primary-btn"><i class="fa fa-shopping-bag" aria-hidden="true"></i> Thêm vào giỏ hàng</button>
                         }
                         else if (Model.HasAvailableVariants)
                         {
                             <a asp-area="Identity" asp-page="/Account/Login"
                                asp-route-returnUrl="@Url.Action("Details", "Products", new { id = Model.Id })"
-                               class="primary-btn">Đăng nhập để mua</a>
+                               class="primary-btn"><i class="fa fa-sign-in" aria-hidden="true"></i> Đăng nhập để mua</a>
                         }
                         else
                         {
@@ -108,7 +132,6 @@
                     </form>
                 }
 
-                <a asp-controller="Home" asp-action="Index" class="d-block mt-4">Quay lại trang chủ</a>
             </div>
         </div>
     </div>

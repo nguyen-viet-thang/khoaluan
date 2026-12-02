@@ -1,0 +1,39 @@
+@model PopPop.Models.OrderChatViewModel
+@* Order support thread (customer ↔ shop). Used on the customer's order page and on the staff/admin order page.
+   wwwroot/js/order-chat.js sends without reloading and refreshes live on "OrderMessageReceived". *@
+<section class="order-chat" id="order-chat" data-live-keep data-order-id="@Model.OrderId" data-thread-url="@Model.ThreadUrl" aria-label="Trao đổi về đơn hàng">
+    <header class="order-chat__head">
+        <span class="order-chat__icon"><i class="fa fa-comments" aria-hidden="true"></i></span>
+        <div>
+            <strong>@(Model.ViewerIsStaff ? "Trao đổi với khách hàng" : "Hỗ trợ đơn hàng")</strong>
+            <small>@(Model.ViewerIsStaff
+                ? $"Khách nhận thông báo ngay khi bạn trả lời về đơn {Model.OrderCode}."
+                : "Nhắn cho cửa hàng về đơn này: thời gian giao, đổi địa chỉ, đổi sản phẩm…")</small>
+        </div>
+    </header>
+
+    <div class="order-chat__thread" data-chat-thread>
+        <partial name="_OrderChatThread" model="Model" />
+    </div>
+
+    <form class="order-chat__form" method="post" action="@Model.SendUrl" data-chat-form>
+        @Html.AntiForgeryToken()
+        @if (Model.ViewerIsStaff && ViewData["ReturnUrl"] is string returnUrl)
+        {
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+        }
+        <div class="order-chat__quick" role="group" aria-label="Câu gợi ý">
+            @foreach (var reply in Model.QuickReplies)
+            {
+                <button type="button" class="order-chat__chip" data-chat-fill="@reply">@reply</button>
+            }
+        </div>
+        <div class="order-chat__compose">
+            <textarea name="body" rows="2" maxlength="@PopPop.Services.Interfaces.IOrderMessageService.MaxLength" required
+                      placeholder="Nhập tin nhắn… (Enter để gửi, Shift+Enter xuống dòng)" aria-label="Nội dung tin nhắn"></textarea>
+            <button type="submit" class="order-chat__send" aria-label="Gửi tin nhắn"><i class="fa fa-paper-plane" aria-hidden="true"></i></button>
+        </div>
+        <div class="order-chat__error" role="alert" hidden data-chat-error></div>
+    </form>
+</section>
+<script src="~/js/order-chat.js" asp-append-version="true"></script>

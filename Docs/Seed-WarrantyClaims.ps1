@@ -12,7 +12,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $tag = '[Dữ liệu mẫu bảo hành]'
 $customerPassword = 'PopPop@123'
-$staffLogin = '0911222301'   # Trần Văn Long (seeded staff)
+$staffLogin = 'nhanvien01@poppop.test'   # Trần Văn Long (seeded staff)
 
 # ---------------------------------------------------------------- HTTP helpers (one cookie jar per person)
 function New-Session { @{ Jar = New-Object System.Net.CookieContainer } }
@@ -65,7 +65,7 @@ function Connect-Customer([string]$login) {
 function Connect-Staff([string]$login) {
     $session = New-Session
     $page = Invoke-Http $session GET '/admin/login'
-    $result = Invoke-Http $session POST '/admin/login' @{ 'Input.PhoneNumber' = $login; 'Input.Password' = $customerPassword; '__RequestVerificationToken' = (Get-Token $page.Html) }
+    $result = Invoke-Http $session POST '/admin/login' @{ 'Input.Email' = $login; 'Input.Password' = $customerPassword; '__RequestVerificationToken' = (Get-Token $page.Html) }
     if ($result.Status -ne 302 -or $result.Location -notmatch '/(Staff|Admin)') { throw "Staff $login could not sign in." }
     $session
 }
@@ -120,29 +120,29 @@ ORDER BY oi.Id
 
 # ---------------------------------------------------------------- scenarios
 if (-not (Test-Path $VideoPath)) { throw "Sample video not found: $VideoPath" }
-$an = Connect-Customer '0901234501'      # Nguyễn Văn An
-$ngoc = Connect-Customer '0912345602'    # Trần Thị Bích Ngọc
+$an = Connect-Customer 'khach01@poppop.test'      # Nguyễn Văn An
+$ngoc = Connect-Customer 'khach02@poppop.test'    # Trần Thị Bích Ngọc
 $staff = Connect-Staff $staffLogin
 $shopAddress = 'Gửi về: Cửa hàng PôpPôp (địa chỉ demo), người nhận Trần Văn Long, SĐT 0911222301. Ghi mã yêu cầu ngoài gói hàng.'
 $created = @()
 
 # 1. Submitted – receipt defect, waiting for review
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Vợt Yonex%' 0 3) 6 'Mở hộp thấy khung vợt bị trầy một vệt dài khoảng 3cm ở đầu vợt, màng bọc còn nguyên. Video quay lúc mở hộp.'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Vợt Yonex%' 0 3) 6 'Mở hộp thấy khung vợt bị trầy một vệt dài khoảng 3cm ở đầu vợt, màng bọc còn nguyên. Video quay lúc mở hộp.'
 $created += "Chờ duyệt (lỗi khi nhận)      #$id"
 
 # 2. NeedMoreInfo – warranty, staff asks for a clearer video
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Vợt Victor%' 3 10) 1 'Đánh được khoảng 3 buổi thì phát hiện vết nứt nhỏ ở khung vợt vị trí 10 giờ, không va chạm. Căng dây 11kg.' 'VT-RYUGA2-58321'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Vợt Victor%' 3 10) 1 'Đánh được khoảng 3 buổi thì phát hiện vết nứt nhỏ ở khung vợt vị trí 10 giờ, không va chạm. Căng dây 11kg.' 'VT-RYUGA2-58321'
 Set-ClaimStatus $staff $id 2 'Video chưa thấy rõ vết nứt. Bạn vui lòng quay cận cảnh vị trí nứt dưới ánh sáng tốt và quay cả tem/serial trên cán vợt.'
 $created += "Cần bổ sung minh chứng        #$id"
 
 # 3. Approved + customer reported the return shipment – shop must mark "received"
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Giày%Victor%' 3 10) 15 'Mở hộp giày thấy mũi giày bên phải bị lem keo vàng và có vết bẩn, chưa đi lần nào.'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Giày%Victor%' 3 10) 15 'Mở hộp giày thấy mũi giày bên phải bị lem keo vàng và có vết bẩn, chưa đi lần nào.'
 Set-ClaimStatus $staff $id 3 $shopAddress
 Invoke-CustomerAction $an $id 'ReportShipment' @{ 'Carrier' = 'Giao Hàng Nhanh (GHN)'; 'TrackingCode' = 'GHN5K8D2Q7' }
 $created += "Đã duyệt – khách đã gửi hàng  #$id"
 
 # 4. SentToBrand – warranty, shop received it and forwarded to the distributor
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Vợt Li-Ning%' 15 30) 3 'Cán vợt bị lỏng và xoay nhẹ khi cầm, có tiếng kêu lạch cạch trong cán. Dùng bình thường, căng dây 10.5kg.' 'LN-AXF80-77410'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Vợt Li-Ning%' 15 30) 3 'Cán vợt bị lỏng và xoay nhẹ khi cầm, có tiếng kêu lạch cạch trong cán. Dùng bình thường, căng dây 10.5kg.' 'LN-AXF80-77410'
 Set-ClaimStatus $staff $id 3 $shopAddress
 Invoke-CustomerAction $an $id 'ReportShipment' @{ 'Carrier' = 'Trực tiếp tại cửa hàng'; 'TrackingCode' = '' }
 Set-ClaimStatus $staff $id 4 'Đã nhận vợt, kiểm tra thấy cán lỏng đúng như mô tả.'
@@ -150,12 +150,12 @@ Set-ClaimStatus $staff $id 5 'Đã gửi vợt cho nhà phân phối Li-Ning đ�
 $created += "Đã gửi hãng thẩm định         #$id"
 
 # 5. Rejected – warranty claim refused with a reason
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Túi%Li-Ning%' 15 30) 31 'Khóa kéo ngăn chính bị tách răng, kéo không khép lại được dù dùng bình thường.'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Túi%Li-Ning%' 15 30) 31 'Khóa kéo ngăn chính bị tách răng, kéo không khép lại được dù dùng bình thường.'
 Set-ClaimStatus $staff $id 7 'Theo video, khóa kéo bị kẹt vải lót và có vết lực kéo mạnh; đây là hư hỏng do sử dụng, không thuộc diện bảo hành của hãng.'
 $created += "Từ chối                       #$id"
 
 # 6. Completed – warranty replaced, customer confirmed receipt
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Giày%Li-Ning%' 15 30) 12 'Đế giày bên trái bong keo phần mũi sau khoảng 2 tuần sử dụng trên sân thảm.'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Giày%Li-Ning%' 15 30) 12 'Đế giày bên trái bong keo phần mũi sau khoảng 2 tuần sử dụng trên sân thảm.'
 Set-ClaimStatus $staff $id 3 $shopAddress
 Invoke-CustomerAction $an $id 'ReportShipment' @{ 'Carrier' = 'Viettel Post'; 'TrackingCode' = 'VTP88213450' }
 Set-ClaimStatus $staff $id 4 'Đã nhận giày, xác nhận bong keo đế.'
@@ -164,7 +164,7 @@ Invoke-CustomerAction $an $id 'ConfirmReceived'
 $created += "Hoàn tất (hãng thay mới)      #$id"
 
 # 7. ReturningToCustomer – receipt defect exchanged from shop stock, on its way
-$id = New-Claim $an (Get-SampleItem '0901234501' 'Giày%Yonex%' 0 3) 14 'Đặt size 42 nhưng hộp giao tới là size 41, tem trên hộp ghi 41. Giày chưa sử dụng.'
+$id = New-Claim $an (Get-SampleItem 'khach01@poppop.test' 'Giày%Yonex%' 0 3) 14 'Đặt size 42 nhưng hộp giao tới là size 41, tem trên hộp ghi 41. Giày chưa sử dụng.'
 Set-ClaimStatus $staff $id 3 $shopAddress
 Invoke-CustomerAction $an $id 'ReportShipment' @{ 'Carrier' = 'Giao Hàng Tiết Kiệm (GHTK)'; 'TrackingCode' = 'S2213.A91.77' }
 Set-ClaimStatus $staff $id 4 'Đã nhận giày size 41, còn nguyên tem.'
@@ -172,7 +172,7 @@ Set-ClaimStatus $staff $id 9 'Đã gửi đổi đúng size 42.' @{ 'Resolution'
 $created += "Đang gửi hàng thay thế        #$id"
 
 # 8. Cancelled by the customer, then 9. a new Submitted claim for the same racket
-$item = Get-SampleItem '0912345602' 'Vợt Victor%' 0 5
+$item = Get-SampleItem 'khach02@poppop.test' 'Vợt Victor%' 0 5
 $id = New-Claim $ngoc $item 5 'Đặt bản 4U nhưng nhận được vợt ghi 3U trên cán, chưa đan dây.'
 Invoke-CustomerAction $ngoc $id 'Cancel'
 $created += "Khách đã hủy                  #$id"

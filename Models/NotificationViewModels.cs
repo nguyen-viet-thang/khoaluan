@@ -39,3 +39,9 @@ public sealed class StaffBadges
 
 /// <summary>Payload pushed to the browser over SignalR.</summary>
 public sealed record NotificationPush(int Id, string Title, string? Message, string OpenUrl, string CreatedAt);
+
+/// <summary>
+/// "Something about this page changed" (payload of <c>DataChanged</c>): the site-relative link of the order/claim
+/// that changed. wwwroot/js/live-refresh.js re-renders open pages that show it, so nobody has to press F5.
+/// </summary>
+public sealed record DataChangedPush(string Url);

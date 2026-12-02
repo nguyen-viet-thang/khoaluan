@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using PopPop.Data.Entities.Enums;
 
 namespace PopPop.Models;
@@ -31,9 +31,25 @@ public sealed class CheckoutViewModel
     [Display(Name = "Ghi chú")]
     public string? Note { get; set; }
 
+    /// <summary>Optional map pin (invariant text, see <see cref="Coordinates"/>).</summary>
+    [StringLength(20)]
+    public string? Latitude { get; set; }
+
+    [StringLength(20)]
+    public string? Longitude { get; set; }
+
+    /// <summary>Add these delivery details to the address book after ordering.</summary>
+    public bool SaveAddress { get; set; } = true;
+
+    public IReadOnlyList<AddressViewModel> SavedAddresses { get; set; } = [];
+
     [EnumDataType(typeof(PaymentMethod), ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
     [Display(Name = "Phương thức thanh toán")]
     public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CashOnDelivery;
+
+    /// <summary>False when the VNPAY gateway is not configured: only COD is offered.</summary>
+    public bool VnPayAvailable { get; set; }
+    public int VnPayTimeoutMinutes { get; set; }
 
     public IReadOnlyList<CartLineViewModel> Items { get; set; } = [];
     public decimal Subtotal => Items.Sum(item => item.LineTotal);

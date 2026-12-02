@@ -1,4 +1,4 @@
-using PopPop.Data.Entities.Enums;
+﻿using PopPop.Data.Entities.Enums;
 
 namespace PopPop.Data.Entities;
 
@@ -29,6 +29,12 @@ public class Order : IBaseEntity<int>
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 
     public DateTime? PaidAt { get; set; }
+
+    /// <summary>When staff confirmed the refund of a paid-then-cancelled online order (UTC).</summary>
+    public DateTime? RefundedAt { get; set; }
+
+    /// <summary>Reference of the refund (VNPAY refund / bank transfer code) entered by staff.</summary>
+    public string? RefundReference { get; set; }
 
     /// <summary>
     /// Set when the reserved stock was returned (order cancelled); prevents restocking twice.
@@ -65,6 +71,10 @@ public class Order : IBaseEntity<int>
     /// </summary>
     public string? ShippingAddress { get; set; }
 
+    /// <summary>Exact delivery spot picked on the map at checkout (optional).</summary>
+    public double? ShippingLatitude { get; set; }
+    public double? ShippingLongitude { get; set; }
+
     /// <summary>
     /// Created timestamp
     /// </summary>
@@ -78,4 +88,5 @@ public class Order : IBaseEntity<int>
     // Navigation properties
     public virtual User? User { get; set; }
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+    public virtual ICollection<OrderMessage> Messages { get; set; } = new List<OrderMessage>();
 }

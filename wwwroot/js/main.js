@@ -1,4 +1,4 @@
-
+﻿
 $(document).ready(function(){
 	"use strict";
 
@@ -46,9 +46,10 @@ $(document).ready(function(){
         autoplayTimeout: 5000,
         autoplayHoverPause: true,
         loop:true,
-        nav:true,
-        navText:["<img src='img/banner/prev.png'>","<img src='img/banner/next.png'>"],
-        dots:true
+        // Dot indicators only (clear position + click to jump); no prev/next arrows.
+        nav:false,
+        dots:true,
+        dotsEach:true
     });
 
     /*=================================

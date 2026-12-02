@@ -1,0 +1,138 @@
+@model PopPop.Models.ProductAdvisorResult?
+@using PopPop.Models
+@* Results of a product advisor (shoes, clothing, shuttlecocks, strings, grips, bags, accessories, starter kit).
+   Same look as the racket advisor (_AdvisorResults); one block per section. *@
+
+@if (Model is null)
+{
+    <div class="advisor-empty">
+        <i class="fa fa-commenting-o" aria-hidden="true"></i>
+        <h3>Gợi ý sẽ hiện ở đây</h3>
+        <p>Trả lời đủ các câu hỏi bắt buộc bên cạnh. Kết quả cập nhật ngay khi bạn đổi lựa chọn, không cần tải lại trang.</p>
+    </div>
+    return;
+}
+
+@if (Model.KitTotal is { } total && total > 0)
+{
+    var over = Model.Budget is { } budget && total > budget;
+    <div class="advisor-kit @(over ? "is-over" : string.Empty)">
+        <span>Tổng bộ gợi ý (lựa chọn số 1 mỗi món)</span>
+        <strong>@total.ToString("N0") ₫</strong>
+        <small>@(Model.Budget is { } kitBudget
+                     ? over ? $"Vượt ngân sách {total - kitBudget:N0} ₫, xem các lựa chọn số 2 để tiết kiệm hơn." : $"Trong ngân sách {kitBudget:N0} ₫, còn dư {kitBudget - total:N0} ₫."
+                     : "Không giới hạn ngân sách.")</small>
+    </div>
+}
+
+@foreach (var block in Model.Sections)
+{
+    <section class="advisor-section">
+        @if (Model.Sections.Count > 1)
+        {
+            <h2 class="advisor-section__title"><i class="fa @(block.Icon ?? "fa-tag")" aria-hidden="true"></i> @block.Title</h2>
+        }
+        @if (block.Ideal.Count > 0)
+        {
+            <div class="advisor-ideal">
+                <span class="advisor-ideal__label">@(Model.Sections.Count > 1 ? "Nên chọn" : $"{block.Title} lý tưởng cho bạn")</span>
+                <div class="advisor-ideal__specs">
+                    @foreach (var spec in block.Ideal)
+                    {
+                        <span>@spec</span>
+                    }
+                </div>
+            </div>
+        }
+        @if (block.Notice is not null)
+        {
+            <div class="alert alert-warning">@block.Notice</div>
+        }
+        @if (block.Matches.Count == 0)
+        {
+            <div class="advisor-empty advisor-empty--sm">
+                <i class="fa fa-inbox" aria-hidden="true"></i>
+                <p>@(block.EmptyText ?? "Hiện chưa có sản phẩm phù hợp còn hàng.") <a asp-controller="Products" asp-action="Index">Xem toàn bộ sản phẩm</a>.</p>
+            </div>
+        }
+        <ol class="advisor-matches">
+            @for (var index = 0; index < block.Matches.Count; index++)
+            {
+                var match = block.Matches[index];
+                <li class="advisor-match @(index == 0 ? "is-best" : string.Empty)">
+                    @if (index == 0)
+                    {
+                        <span class="advisor-match__ribbon"><i class="fa fa-star" aria-hidden="true"></i> Hợp nhất với bạn</span>
+                    }
+                    <a class="advisor-match__image" asp-controller="Products" asp-action="Details" asp-route-id="@match.ProductId">
+                        @if (!string.IsNullOrEmpty(match.ImageUrl))
+                        {
+                            <img src="@Url.Content(match.ImageUrl)" alt="@match.Name" loading="lazy" />
+                        }
+                    </a>
+                    <div class="advisor-match__body">
+                        <div class="advisor-match__head">
+                            <div>
+                                <small>@match.BrandName</small>
+                                <h3><a asp-controller="Products" asp-action="Details" asp-route-id="@match.ProductId">@match.Name</a></h3>
+                                <div class="advisor-match__tags">
+                                    @foreach (var tag in match.Tags)
+                                    {
+                                        <span>@tag</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="advisor-score" style="--score:@match.MatchPercent" role="img" aria-label="Phù hợp @match.MatchPercent%">
+                                <strong>@match.MatchPercent%</strong><small>phù hợp</small>
+                            </div>
+                        </div>
+                        <ul class="advisor-reasons">
+                            @foreach (var reason in match.Reasons)
+                            {
+                                <li class="is-@reason.Tone.ToString().ToLowerInvariant()">
+                                    <i class="fa @(reason.Tone switch { FitTone.Good => "fa-check-circle", FitTone.Warning => "fa-exclamation-circle", _ => "fa-dot-circle-o" })" aria-hidden="true"></i>
+                                    @reason.Text
+                                </li>
+                            }
+                        </ul>
+                        <div class="advisor-match__foot">
+                            <span class="advisor-match__price @(match.OverBudget ? "is-over" : string.Empty)">@match.Price.ToString("N0") ₫</span>
+                            @if (match.VariantId is { } variantId)
+                            {
+                                <form asp-controller="Cart" asp-action="Add" method="post">
+                                    <input type="hidden" name="productVariantId" value="@variantId" />
+                                    <button type="submit" class="primary-btn"><i class="fa fa-shopping-bag" aria-hidden="true"></i> Thêm @(string.IsNullOrWhiteSpace(match.VariantLabel) ? "vào giỏ" : $"bản {match.VariantLabel}")</button>
+                                </form>
+                            }
+                            <a class="advisor-match__link" asp-controller="Products" asp-action="Details" asp-route-id="@match.ProductId">Xem chi tiết</a>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+@foreach (var addon in Model.Addons)
+{
+    <div class="advisor-addon">
+        @if (!string.IsNullOrEmpty(addon.ImageUrl))
+        {
+            <img src="@Url.Content(addon.ImageUrl)" alt="@addon.Name" loading="lazy" />
+        }
+        <div class="advisor-addon__body">
+            <small>@addon.Label@(addon.VariantLabel is null ? string.Empty : $" · {addon.VariantLabel}")</small>
+            <strong><a asp-controller="Products" asp-action="Details" asp-route-id="@addon.ProductId">@addon.Name</a></strong>
+            <span>@addon.Why</span>
+        </div>
+        <form asp-controller="Cart" asp-action="Add" method="post">
+            <input type="hidden" name="productVariantId" value="@addon.VariantId" />
+            <button type="submit" class="btn btn-outline-primary">+ @addon.Price.ToString("N0") ₫</button>
+        </form>
+    </div>
+}
+
+@if (Model.Method is not null)
+{
+    <p class="advisor-note">@Model.Method</p>
+}

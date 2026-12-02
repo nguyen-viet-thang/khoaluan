@@ -13,6 +13,9 @@ public sealed class CustomerOrderRowViewModel
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
     public decimal TotalAmount { get; init; }
+
+    /// <summary>Replies from the shop the customer has not read yet.</summary>
+    public int UnreadMessages { get; set; }
 }
 
 public sealed class CustomerOrdersViewModel

@@ -1,0 +1,107 @@
+@inject PopPop.Services.Interfaces.IHeaderBadgeService HeaderBadgeService
+@* Single layout for the Admin and Staff areas. The menu depends on the role, so an admin keeps the admin menu
+   on Staff-area pages (warranty claims) instead of switching to the staff layout. *@
+@{
+    var staffBadges = await HeaderBadgeService.GetStaffBadgesAsync(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty, Context.RequestAborted);
+    var isAdmin = User.IsInRole("Admin");
+    var title = ViewData["Title"] as string ?? (isAdmin ? "Quản trị" : "Vận hành đơn hàng");
+    var ordersArea = isAdmin ? "Admin" : "Staff";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="~/img/fav.ico">
+    <title>@title - PôpPôp</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/font-awesome.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <a class="admin-brand" asp-area="@ordersArea" asp-controller="@(isAdmin ? "Dashboard" : "Orders")" asp-action="Index">
+                <img src="~/img/logo.png" alt="PôpPôp" /><span>@(isAdmin ? "QUẢN TRỊ" : "KHU VỰC NHÂN VIÊN")</span>
+            </a>
+            <nav class="admin-nav" aria-label="Điều hướng">
+                @if (isAdmin)
+                {
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="fa fa-th-large"></i>Tổng quan</a>
+                    <a asp-area="Admin" asp-controller="Reports" asp-action="Index"><i class="fa fa-bar-chart"></i>Báo cáo thống kê</a>
+                }
+
+                <span class="admin-nav__label">Bán hàng</span>
+                <a asp-area="@ordersArea" asp-controller="Orders" asp-action="Index" data-also="/Staff/Orders">
+                    <i class="fa fa-shopping-bag"></i>Đơn hàng
+                    @if (staffBadges.PendingOrderCount > 0) { <span class="admin-nav__count" title="Đơn chờ xác nhận">@staffBadges.PendingOrderCount</span> }
+                </a>
+                <a asp-area="Staff" asp-controller="Claims" asp-action="Index">
+                    <i class="fa fa-wrench"></i>Bảo hành &amp; đổi hàng
+                    @if (staffBadges.PendingClaimCount > 0) { <span class="admin-nav__count" title="Yêu cầu chờ duyệt">@staffBadges.PendingClaimCount</span> }
+                </a>
+                @if (isAdmin)
+                {
+                    <a asp-area="Admin" asp-controller="Customers" asp-action="Index"><i class="fa fa-address-book"></i>Khách hàng</a>
+
+                    <span class="admin-nav__label">Hàng hóa</span>
+                    <a asp-area="Admin" asp-controller="Products" asp-action="Index"><i class="fa fa-cubes"></i>Sản phẩm</a>
+                    <a asp-area="Admin" asp-controller="Categories" asp-action="Index"><i class="fa fa-folder-open"></i>Danh mục</a>
+                    <a asp-area="Admin" asp-controller="Brands" asp-action="Index"><i class="fa fa-tags"></i>Thương hiệu</a>
+                    <a asp-area="Admin" asp-controller="WarrantyPolicies" asp-action="Index"><i class="fa fa-shield"></i>Chính sách bảo hành</a>
+
+                    <span class="admin-nav__label">Hệ thống</span>
+                    <a asp-area="Admin" asp-controller="StaffAccounts" asp-action="Index"><i class="fa fa-users"></i>Tài khoản nhân viên</a>
+                }
+            </nav>
+            <div class="admin-sidebar__foot">
+                <div class="admin-user">
+                    <i class="fa fa-user-circle"></i>
+                    <div><strong>@(User.Identity?.Name ?? "Tài khoản")</strong><small>@(isAdmin ? "Quản trị viên" : "Nhân viên cửa hàng")</small></div>
+                </div>
+                <div class="admin-sidebar__links">
+                    @if (!isAdmin)
+                    {
+                        <a asp-area="Staff" asp-controller="Dashboard" asp-action="Permissions" title="Quyền hạn của tôi"><i class="fa fa-info-circle"></i>Quyền hạn</a>
+                    }
+                    <a asp-area="Identity" asp-page="/Account/Manage/ChangePassword" title="Đổi mật khẩu"><i class="fa fa-key"></i>Đổi mật khẩu</a>
+                </div>
+                <form class="admin-logout" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/admin/login" method="post">
+                    <button type="submit"><i class="fa fa-sign-out"></i>Đăng xuất</button>
+                </form>
+            </div>
+        </aside>
+        <main class="admin-main">
+            <header class="admin-topbar">
+                <div><span class="admin-eyebrow">@(isAdmin ? "HỆ THỐNG QUẢN LÝ" : "KHU VỰC NHÂN VIÊN")</span><h1>@title</h1></div>
+                <div class="admin-topbar-actions">
+                    <a class="admin-icon-btn" asp-area="" asp-controller="Home" asp-action="Index" target="_blank" rel="noopener" title="Xem cửa hàng (tab mới)" aria-label="Xem cửa hàng"><i class="fa fa-external-link"></i></a>
+                    <partial name="_StaffNotificationBell" model="staffBadges" />
+                </div>
+            </header>
+            <section class="admin-content">
+                @if (TempData["SuccessMessage"] is string successMessage)
+                {
+                    <div class="alert alert-success" role="alert"><i class="fa fa-check-circle me-1"></i>@successMessage</div>
+                }
+                @if (TempData["ErrorMessage"] is string errorMessage)
+                {
+                    <div class="alert alert-danger" role="alert"><i class="fa fa-exclamation-circle me-1"></i>@errorMessage</div>
+                }
+                @RenderBody()
+            </section>
+        </main>
+    </div>
+    @if (isAdmin)
+    {
+        <script src="~/lib/chart/chart.min.js"></script>
+    }
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@10.0.0/dist/browser/signalr.min.js" crossorigin="anonymous"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
+    <script src="~/js/live-refresh.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,5 +1,6 @@
 ﻿@model PopPop.Models.HomeViewModel
 @inject Microsoft.Extensions.Options.IOptions<PopPop.Models.ShippingOptions> ShippingOptionsAccessor
+@inject PopPop.Services.Interfaces.IVnPayPaymentService VnPay
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Trang chủ";
@@ -26,7 +27,7 @@
                     <div class="banner-content store-hero__content">
                         <h1>Dụng cụ cầu lông<br />chính hãng</h1>
                         <p>Vợt, giày, quần áo, quả cầu và phụ kiện cho tập luyện và thi đấu.</p>
-                        <a asp-controller="Products" asp-action="Index" class="primary-btn">Mua sắm ngay</a>
+                        <a asp-controller="Products" asp-action="Index" class="primary-btn"><i class="fa fa-shopping-bag" aria-hidden="true"></i> Mua sắm ngay</a>
                     </div>
                 }
                 else
@@ -45,8 +46,7 @@
                                         <p>@Shorten(item.Description, 160)</p>
                                         <p class="store-hero__price">Giá từ <strong>@item.Price.ToString("N0") ₫</strong></p>
                                         <div class="d-flex flex-wrap store-hero__actions">
-                                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id" class="primary-btn">Xem chi tiết</a>
-                                            <a asp-controller="Products" asp-action="Index" class="store-hero__link">Xem tất cả sản phẩm <span class="lnr lnr-arrow-right"></span></a>
+                                            <a asp-controller="Products" asp-action="Details" asp-route-id="@item.Id" class="primary-btn"><i class="fa fa-eye" aria-hidden="true"></i> Xem chi tiết</a>
                                         </div>
                                     </div>
                                 </div>
@@ -90,9 +90,9 @@
             </div>
             <div class="col-lg-3 col-md-6 col-sm-6">
                 <div class="single-features">
-                    <div class="f-icon store-feature__icon"><i class="fa fa-money" aria-hidden="true"></i></div>
-                    <h6>Thanh toán khi nhận hàng</h6>
-                    <p>Kiểm tra hàng rồi mới thanh toán (COD)</p>
+                    <div class="f-icon store-feature__icon"><i class="fa fa-credit-card" aria-hidden="true"></i></div>
+                    <h6>Thanh toán linh hoạt</h6>
+                    <p>@(VnPay.IsConfigured ? "COD khi nhận hàng hoặc trực tuyến qua VNPAY" : "Kiểm tra hàng rồi mới thanh toán (COD)")</p>
                 </div>
             </div>
             <div class="col-lg-3 col-md-6 col-sm-6">
@@ -110,6 +110,20 @@
                 </div>
             </div>
         </div>
+    </div>
+</section>
+
+<!-- Shortcut to the product advisors -->
+<section class="section_gap_bottom">
+    <div class="container">
+        <a class="store-advisor-strip" asp-controller="Advisor" asp-action="Index">
+            <span class="store-advisor-strip__icon"><i class="fa fa-magic" aria-hidden="true"></i></span>
+            <span class="store-advisor-strip__text">
+                <strong>Chưa biết chọn gì?</strong>
+                Tư vấn vợt, giày, quần áo, quả cầu, cước, quấn cán, túi và trọn bộ cho người mới: trả lời vài câu hỏi, hệ thống gợi ý đúng món, đúng size.
+            </span>
+            <span class="store-advisor-strip__cta">Bắt đầu <span class="lnr lnr-arrow-right" aria-hidden="true"></span></span>
+        </a>
     </div>
 </section>
 
@@ -166,7 +180,7 @@
             }
         </div>
         <div class="text-center">
-            <a asp-controller="Products" asp-action="Index" class="primary-btn">Xem tất cả sản phẩm</a>
+            <a asp-controller="Products" asp-action="Index" class="primary-btn">Xem tất cả sản phẩm <span class="lnr lnr-arrow-right" aria-hidden="true"></span></a>
         </div>
     </div>
 </section>
@@ -223,9 +237,3 @@
     </section>
 }
 
-@section Styles {
-    <link rel="stylesheet" href="~/css/main.css" />
-}
-@section Scripts {
-    <script src="~/js/main.js"></script>
-}

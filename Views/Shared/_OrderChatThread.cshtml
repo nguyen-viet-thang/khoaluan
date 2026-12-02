@@ -1,0 +1,39 @@
+@model PopPop.Models.OrderChatViewModel
+@using PopPop.Services.Implementations
+@if (Model.Messages.Count == 0)
+{
+    <p class="order-chat__empty">
+        <i class="fa fa-comment-o" aria-hidden="true"></i>
+        @(Model.ViewerIsStaff ? "Khách chưa nhắn gì về đơn này." : "Chưa có tin nhắn. Cửa hàng thường trả lời trong giờ làm việc.")
+    </p>
+}
+else
+{
+    DateOnly? lastDay = null;
+    <ol class="order-chat__list">
+        @foreach (var message in Model.Messages)
+        {
+            var local = ShopClock.ToLocal(message.CreatedAt);
+            var day = DateOnly.FromDateTime(local);
+            if (day != lastDay)
+            {
+                lastDay = day;
+                <li class="order-chat__day"><span>@(day == ShopClock.Today ? "Hôm nay" : local.ToString("dd/MM/yyyy"))</span></li>
+            }
+            <li class="order-chat__msg @(message.IsMine ? "is-mine" : "is-theirs") @(message.FromStaff ? "is-staff" : "is-customer")">
+                @if (!message.IsMine)
+                {
+                    <span class="order-chat__sender">@message.SenderName</span>
+                }
+                <div class="order-chat__bubble">@message.Body</div>
+                <span class="order-chat__meta">
+                    @local.ToString("HH:mm")
+                    @if (message.IsMine)
+                    {
+                        <i class="fa @(message.IsRead ? "fa-check-circle" : "fa-check")" title="@(message.IsRead ? "Đã xem" : "Đã gửi")" aria-label="@(message.IsRead ? "Đã xem" : "Đã gửi")"></i>
+                    }
+                </span>
+            </li>
+        }
+    </ol>
+}

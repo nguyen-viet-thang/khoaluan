@@ -1,4 +1,4 @@
-using PopPop.Data.Entities.Enums;
+﻿using PopPop.Data.Entities.Enums;
 using PopPop.Models;
 
 namespace PopPop.Services.Interfaces;
@@ -32,11 +32,20 @@ public interface INotificationService
         string? cancelReason,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Free-form notification to the customer about one of their orders (e.g. refund updates).</summary>
+    Task NotifyCustomerAboutOrderAsync(int orderId, string customerUserId, string title, string message, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Notifies every active Admin/Staff account (in-site + real time).
     /// </summary>
     /// <param name="url">Site-relative link, e.g. /Staff/Claims/Details/5.</param>
     Task NotifyStaffAsync(string title, string? message, string url, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// New message in an order's support thread: notifies the other side (customer, or every staff member) and pushes
+    /// "OrderMessageReceived" to both sides so open order pages refresh the thread live.
+    /// </summary>
+    Task NotifyOrderMessageAsync(int orderId, string orderCode, string customerUserId, bool fromStaff, string body, CancellationToken cancellationToken = default);
 
     Task<NotificationListViewModel> GetPageAsync(string userId, int page, CancellationToken cancellationToken = default);
 

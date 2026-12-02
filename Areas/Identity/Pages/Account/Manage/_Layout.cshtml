@@ -1,27 +1,68 @@
+@using PopPop.Data.Entities
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<User> UserManager
+@* "Tài khoản của tôi": top bar + sidebar menu around every Manage page (rendered inside _IdentityLayout). *@
 @{
-    if (ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout !=  null)
-    {
-        Layout = parentLayout.ToString();
-    }
-    else
-    {
-        Layout = "/Areas/Identity/Pages/_Layout.cshtml";
-    }
+    Layout = "/Views/Shared/_IdentityLayout.cshtml";
+    ViewData["AccountShell"] = true;
+    var user = await UserManager.GetUserAsync(User);
+    var isBackOffice = User.IsInRole("Admin") || User.IsInRole("Staff");
+    var active = ViewData["ActivePage"] as string;
+    string Active(string page) => string.Equals(active, page, StringComparison.OrdinalIgnoreCase) ? "is-active" : string.Empty;
+    string? Current(string page) => string.Equals(active, page, StringComparison.OrdinalIgnoreCase) ? "page" : null;
 }
-
-<h1>Quản lý tài khoản</h1>
-
-<div>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
-            <partial name="_ManageNav" />
-        </div>
-        <div class="col-md-9">
-            @RenderBody()
-        </div>
+<header class="account-topbar">
+    <div class="account-topbar__inner">
+        <a href="/" class="account-topbar__logo"><img src="~/img/logo.png" alt="PôpPôp" /></a>
+        <nav class="account-topbar__links" aria-label="Lối tắt">
+            @if (isBackOffice)
+            {
+                <a asp-area="@(User.IsInRole("Admin") ? "Admin" : "Staff")" asp-controller="@(User.IsInRole("Admin") ? "Dashboard" : "Orders")" asp-action="Index"><i class="fa fa-tachometer"></i> Trang quản trị</a>
+            }
+            else
+            {
+                <a asp-area="" asp-controller="Products" asp-action="Index"><i class="fa fa-th-large"></i> Tiếp tục mua sắm</a>
+                <a asp-area="" asp-controller="Cart" asp-action="Index"><i class="fa fa-shopping-bag"></i> Giỏ hàng</a>
+            }
+        </nav>
     </div>
-</div>
+</header>
+
+<main class="account-shell">
+    <aside class="account-nav">
+        <div class="account-nav__user">
+            <span class="account-nav__avatar">@((user?.FullName ?? user?.UserName ?? "?").Trim().FirstOrDefault())</span>
+            <div>
+                <strong>@(user?.FullName ?? user?.UserName)</strong>
+                <small>@(user?.Email ?? user?.PhoneNumber ?? user?.UserName)</small>
+            </div>
+        </div>
+        <nav aria-label="Tài khoản">
+            <span class="account-nav__label">Tài khoản</span>
+            <a asp-page="./Index" class="@Active(ManageNavPages.Index)" aria-current="@Current(ManageNavPages.Index)"><i class="fa fa-user-o"></i> Hồ sơ</a>
+            @if (!isBackOffice)
+            {
+                <a asp-page="./Addresses" class="@Active(ManageNavPages.Addresses)" aria-current="@Current(ManageNavPages.Addresses)"><i class="fa fa-map-marker"></i> Sổ địa chỉ</a>
+            }
+            <a asp-page="./ChangePassword" class="@Active(ManageNavPages.ChangePassword)" aria-current="@Current(ManageNavPages.ChangePassword)"><i class="fa fa-key"></i> Mật khẩu</a>
+            <a asp-page="./TwoFactorAuthentication" class="@Active(ManageNavPages.TwoFactorAuthentication)" aria-current="@Current(ManageNavPages.TwoFactorAuthentication)"><i class="fa fa-shield"></i> Xác thực hai bước</a>
+            <a asp-page="./PersonalData" class="@Active(ManageNavPages.PersonalData)" aria-current="@Current(ManageNavPages.PersonalData)"><i class="fa fa-database"></i> Dữ liệu cá nhân</a>
+            @if (!isBackOffice)
+            {
+                <span class="account-nav__label">Mua sắm</span>
+                <a asp-area="" asp-controller="Orders" asp-action="Index"><i class="fa fa-list-alt"></i> Đơn hàng của tôi</a>
+                <a asp-area="" asp-controller="Claims" asp-action="Index"><i class="fa fa-wrench"></i> Bảo hành &amp; đổi hàng</a>
+                <a asp-area="" asp-controller="Notifications" asp-action="Index"><i class="fa fa-bell-o"></i> Thông báo</a>
+            }
+        </nav>
+        <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@(isBackOffice ? "/admin/login" : "/")" method="post" class="account-nav__logout">
+            <button type="submit"><i class="fa fa-sign-out"></i> Đăng xuất</button>
+        </form>
+    </aside>
+    <section class="account-content">
+        @RenderBody()
+    </section>
+</main>
 
 @section Scripts {
     @RenderSection("Scripts", required: false)

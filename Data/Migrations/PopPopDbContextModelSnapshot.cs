@@ -453,6 +453,60 @@ namespace PopPop.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PopPop.Data.Entities.CustomerAddress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AddressLine")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("RecipientName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsDefault");
+
+                    b.ToTable("CustomerAddresses");
+                });
+
             modelBuilder.Entity("PopPop.Data.Entities.DefectType", b =>
                 {
                     b.Property<int>("Id")
@@ -2034,6 +2088,13 @@ namespace PopPop.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("RefundReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ShippingAddress")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -2041,6 +2102,12 @@ namespace PopPop.Data.Migrations
                     b.Property<decimal>("ShippingFee")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<double?>("ShippingLatitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("ShippingLongitude")
+                        .HasColumnType("float");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -2111,6 +2178,44 @@ namespace PopPop.Data.Migrations
                     b.HasIndex("ProductVariantId");
 
                     b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("PopPop.Data.Entities.OrderMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("FromStaff")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.HasIndex("OrderId", "CreatedAt");
+
+                    b.ToTable("OrderMessages");
                 });
 
             modelBuilder.Entity("PopPop.Data.Entities.Product", b =>
@@ -5324,17 +5429,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "5336cfb7-e6b0-46a0-944a-8b862c73bc55",
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "admin@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Admin PôpPôp",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0900000000",
+                            NormalizedEmail = "ADMIN@POPPOP.TEST",
+                            NormalizedUserName = "ADMIN@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOgDAa2IObWSVYVqlqcszoIHA5N2mQj3W6QRnKPnI7Hn28z5UkPjLktIhZRW4q3tBA==",
                             PhoneNumber = "0900000000",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "e43821f8-8664-47f1-a77b-a2bda06ff0a6",
                             TwoFactorEnabled = false,
-                            UserName = "0900000000"
+                            UserName = "admin@poppop.test"
                         },
                         new
                         {
@@ -5342,17 +5449,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-001",
                             CreatedAt = new DateTime(2026, 2, 3, 9, 15, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach01@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Nguyễn Văn An",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0901234501",
+                            NormalizedEmail = "KHACH01@POPPOP.TEST",
+                            NormalizedUserName = "KHACH01@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0901234501",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-001",
                             TwoFactorEnabled = false,
-                            UserName = "0901234501"
+                            UserName = "khach01@poppop.test"
                         },
                         new
                         {
@@ -5360,17 +5469,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-002",
                             CreatedAt = new DateTime(2026, 3, 11, 20, 40, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach02@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Trần Thị Bích Ngọc",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0912345602",
+                            NormalizedEmail = "KHACH02@POPPOP.TEST",
+                            NormalizedUserName = "KHACH02@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0912345602",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-002",
                             TwoFactorEnabled = false,
-                            UserName = "0912345602"
+                            UserName = "khach02@poppop.test"
                         },
                         new
                         {
@@ -5378,17 +5489,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-003",
                             CreatedAt = new DateTime(2026, 4, 2, 13, 5, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach03@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Lê Hoàng Minh",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0987654303",
+                            NormalizedEmail = "KHACH03@POPPOP.TEST",
+                            NormalizedUserName = "KHACH03@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0987654303",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-003",
                             TwoFactorEnabled = false,
-                            UserName = "0987654303"
+                            UserName = "khach03@poppop.test"
                         },
                         new
                         {
@@ -5396,17 +5509,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-004",
                             CreatedAt = new DateTime(2026, 5, 19, 8, 30, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach04@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Phạm Thu Hà",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0934567804",
+                            NormalizedEmail = "KHACH04@POPPOP.TEST",
+                            NormalizedUserName = "KHACH04@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0934567804",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-004",
                             TwoFactorEnabled = false,
-                            UserName = "0934567804"
+                            UserName = "khach04@poppop.test"
                         },
                         new
                         {
@@ -5414,17 +5529,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-005",
                             CreatedAt = new DateTime(2026, 6, 7, 18, 55, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach05@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Hoàng Đức Huy",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0978123405",
+                            NormalizedEmail = "KHACH05@POPPOP.TEST",
+                            NormalizedUserName = "KHACH05@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0978123405",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-005",
                             TwoFactorEnabled = false,
-                            UserName = "0978123405"
+                            UserName = "khach05@poppop.test"
                         },
                         new
                         {
@@ -5432,17 +5549,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-006",
                             CreatedAt = new DateTime(2026, 7, 23, 10, 20, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach06@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Vũ Thị Mai Anh",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0965432106",
+                            NormalizedEmail = "KHACH06@POPPOP.TEST",
+                            NormalizedUserName = "KHACH06@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0965432106",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-006",
                             TwoFactorEnabled = false,
-                            UserName = "0965432106"
+                            UserName = "khach06@poppop.test"
                         },
                         new
                         {
@@ -5450,17 +5569,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-007",
                             CreatedAt = new DateTime(2026, 8, 30, 21, 10, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach07@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Đặng Quốc Bảo",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0923456707",
+                            NormalizedEmail = "KHACH07@POPPOP.TEST",
+                            NormalizedUserName = "KHACH07@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0923456707",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-007",
                             TwoFactorEnabled = false,
-                            UserName = "0923456707"
+                            UserName = "khach07@poppop.test"
                         },
                         new
                         {
@@ -5468,17 +5589,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-008",
                             CreatedAt = new DateTime(2026, 10, 14, 7, 45, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach08@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Bùi Thanh Tâm",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0945678908",
+                            NormalizedEmail = "KHACH08@POPPOP.TEST",
+                            NormalizedUserName = "KHACH08@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0945678908",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-008",
                             TwoFactorEnabled = false,
-                            UserName = "0945678908"
+                            UserName = "khach08@poppop.test"
                         },
                         new
                         {
@@ -5486,17 +5609,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-009",
                             CreatedAt = new DateTime(2026, 11, 5, 16, 0, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach09@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Đỗ Minh Khoa",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0956789009",
+                            NormalizedEmail = "KHACH09@POPPOP.TEST",
+                            NormalizedUserName = "KHACH09@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0956789009",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-009",
                             TwoFactorEnabled = false,
-                            UserName = "0956789009"
+                            UserName = "khach09@poppop.test"
                         },
                         new
                         {
@@ -5504,19 +5629,21 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-010",
                             CreatedAt = new DateTime(2026, 9, 9, 12, 25, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "khach10@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Ngô Gia Hân",
                             LockReason = "Nhiều lần từ chối nhận hàng COD (dữ liệu mẫu).",
                             LockoutEnabled = true,
                             LockoutEnd = new DateTimeOffset(new DateTime(9999, 12, 31, 23, 59, 59, 999, DateTimeKind.Unspecified).AddTicks(9999), new TimeSpan(0, 0, 0, 0, 0)),
                             MustChangePassword = false,
-                            NormalizedUserName = "0909876510",
+                            NormalizedEmail = "KHACH10@POPPOP.TEST",
+                            NormalizedUserName = "KHACH10@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0909876510",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-010",
                             TwoFactorEnabled = false,
-                            UserName = "0909876510"
+                            UserName = "khach10@poppop.test"
                         },
                         new
                         {
@@ -5524,17 +5651,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-011",
                             CreatedAt = new DateTime(2026, 1, 15, 8, 0, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "nhanvien01@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Trần Văn Long",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0911222301",
+                            NormalizedEmail = "NHANVIEN01@POPPOP.TEST",
+                            NormalizedUserName = "NHANVIEN01@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0911222301",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-011",
                             TwoFactorEnabled = false,
-                            UserName = "0911222301"
+                            UserName = "nhanvien01@poppop.test"
                         },
                         new
                         {
@@ -5542,17 +5671,19 @@ namespace PopPop.Data.Migrations
                             AccessFailedCount = 0,
                             ConcurrencyStamp = "demo-concurrency-012",
                             CreatedAt = new DateTime(2026, 3, 1, 8, 0, 0, 0, DateTimeKind.Utc),
-                            EmailConfirmed = false,
+                            Email = "nhanvien02@poppop.test",
+                            EmailConfirmed = true,
                             FullName = "Nguyễn Thị Lan",
                             LockoutEnabled = true,
                             MustChangePassword = false,
-                            NormalizedUserName = "0911222302",
+                            NormalizedEmail = "NHANVIEN02@POPPOP.TEST",
+                            NormalizedUserName = "NHANVIEN02@POPPOP.TEST",
                             PasswordHash = "AQAAAAIAAYagAAAAEOEUdp9KRxpQhrsF0xcWtmWJpjBiTeczdlnUVx+AAjLzZ89rzp0ciJBzX5wC1bwvUQ==",
                             PhoneNumber = "0911222302",
                             PhoneNumberConfirmed = false,
                             SecurityStamp = "DEMO-SECURITY-STAMP-012",
                             TwoFactorEnabled = false,
-                            UserName = "0911222302"
+                            UserName = "nhanvien02@poppop.test"
                         });
                 });
 
@@ -6580,6 +6711,17 @@ namespace PopPop.Data.Migrations
                     b.Navigation("ProductVariant");
                 });
 
+            modelBuilder.Entity("PopPop.Data.Entities.CustomerAddress", b =>
+                {
+                    b.HasOne("PopPop.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("PopPop.Data.Entities.DefectType", b =>
                 {
                     b.HasOne("PopPop.Data.Entities.Category", "Category")
@@ -6641,6 +6783,25 @@ namespace PopPop.Data.Migrations
                     b.Navigation("Order");
 
                     b.Navigation("ProductVariant");
+                });
+
+            modelBuilder.Entity("PopPop.Data.Entities.OrderMessage", b =>
+                {
+                    b.HasOne("PopPop.Data.Entities.Order", "Order")
+                        .WithMany("Messages")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PopPop.Data.Entities.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Sender");
                 });
 
             modelBuilder.Entity("PopPop.Data.Entities.Product", b =>
@@ -6837,6 +6998,8 @@ namespace PopPop.Data.Migrations
 
             modelBuilder.Entity("PopPop.Data.Entities.Order", b =>
                 {
+                    b.Navigation("Messages");
+
                     b.Navigation("OrderItems");
                 });
 

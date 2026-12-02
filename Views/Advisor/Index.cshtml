@@ -1,0 +1,34 @@
+@model IReadOnlyList<PopPop.Models.AdvisorHubCard>
+@{
+    ViewData["Title"] = "Tư vấn sản phẩm";
+}
+
+<section class="advisor-hero">
+    <div class="container">
+        <span class="advisor-hero__eyebrow"><i class="fa fa-magic" aria-hidden="true"></i> Tư vấn thông minh</span>
+        <h1>Tư vấn sản phẩm</h1>
+        <p>Chọn món bạn cần, trả lời vài câu hỏi ngắn. Hệ thống chấm điểm từng sản phẩm còn hàng theo nhu cầu của bạn,
+           gợi ý đúng size, đúng phiên bản và giải thích rõ vì sao nên chọn.</p>
+    </div>
+</section>
+
+<section class="advisor section_gap_bottom">
+    <div class="container">
+        <ul class="advisor-hub">
+            @foreach (var card in Model)
+            {
+                <li>
+                    <a class="advisor-hub__card" href="@card.Url">
+                        <span class="advisor-hub__icon"><i class="fa @card.Icon" aria-hidden="true"></i></span>
+                        <span class="advisor-hub__body">
+                            <strong>@card.Title</strong>
+                            <span>@card.Tagline</span>
+                            <small>@(card.ProductCount > 0 ? $"{card.ProductCount} sản phẩm còn hàng" : "Tạm hết hàng")</small>
+                        </span>
+                        <span class="lnr lnr-arrow-right" aria-hidden="true"></span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
