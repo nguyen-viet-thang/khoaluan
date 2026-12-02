@@ -12,4 +12,10 @@ public interface IAdvisorRepository
     Task<IReadOnlyList<StringCandidate>> GetStringsAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<HeaderMenuLink>> GetRacketBrandsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Every on-sale product with its category kind, product/variant specifications ("Size" → "42") and active variants,
+    /// for the product advisors (shoes, clothing, shuttlecocks, strings, grips, bags, accessories, starter kit).
+    /// </summary>
+    Task<IReadOnlyList<CatalogCandidate>> GetCatalogAsync(CancellationToken cancellationToken = default);
 }

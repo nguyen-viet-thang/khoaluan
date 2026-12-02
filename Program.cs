@@ -127,6 +127,7 @@ builder.Services.AddScoped<IOrderMessageService, OrderMessageService>();
 builder.Services.AddScoped<ICustomerAddressRepository, CustomerAddressRepository>();
 builder.Services.AddScoped<ICustomerAddressService, CustomerAddressService>();
 builder.Services.AddScoped<IRacketAdvisorService, RacketAdvisorService>();
+builder.Services.AddScoped<IProductAdvisorService, ProductAdvisorService>();
 
 // Register services
 builder.Services.AddScoped<IProductService, ProductService>();

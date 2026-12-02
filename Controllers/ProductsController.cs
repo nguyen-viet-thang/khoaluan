@@ -11,11 +11,13 @@ public class ProductsController : Controller
     private const int LiveResultCount = 6;
     private readonly IProductService _productService;
     private readonly IRacketAdvisorService _advisor;
+    private readonly IProductAdvisorService _productAdvisor;
 
-    public ProductsController(IProductService productService, IRacketAdvisorService advisor)
+    public ProductsController(IProductService productService, IRacketAdvisorService advisor, IProductAdvisorService productAdvisor)
     {
         _productService = productService;
         _advisor = advisor;
+        _productAdvisor = productAdvisor;
     }
 
     [HttpGet]
@@ -61,6 +63,9 @@ public class ProductsController : Controller
         {
             ViewData["IsRacket"] = await _advisor.IsRacketAsync(id, cancellationToken);
         }
+
+        // Other products: invitation to the advisor of their kind (size for shoes/clothing, speed for shuttles...).
+        ViewData["AdvisorTopic"] = await _productAdvisor.GetTopicForProductAsync(id, cancellationToken);
 
         return View(product);
     }

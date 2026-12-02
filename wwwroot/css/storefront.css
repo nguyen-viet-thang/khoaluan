@@ -1089,3 +1089,30 @@ td .primary-btn {
 .checkout-map[open] summary { margin-bottom: 10px; }
 .checkout-save label { display: inline-flex; align-items: center; gap: 8px; color: #444; font-size: 14px; cursor: pointer; }
 .checkout-save input { accent-color: var(--store-accent); }
+
+/* ---------- Tư vấn sản phẩm: hub, sections, starter kit total ---------- */
+.advisor-hero__back { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; color: #c2410c; font-size: 14px; font-weight: 700; }
+.advisor-hero__back:hover { color: var(--store-accent); }
+.advisor-hub { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.advisor-hub__card { display: flex; align-items: center; gap: 16px; height: 100%; padding: 20px; border: 1px solid #f1e7df; border-radius: 16px; background: #fff; color: var(--store-ink); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.advisor-hub__card:hover { border-color: #ffc89e; box-shadow: 0 18px 40px -26px rgba(255, 108, 0, .55); transform: translateY(-2px); color: var(--store-ink); }
+.advisor-hub__icon { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px; background: #fff1e6; color: var(--store-accent); font-size: 22px; }
+.advisor-hub__body { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.advisor-hub__body strong { font-size: 17px; font-weight: 800; }
+.advisor-hub__body span { color: #5b5b5b; font-size: 14px; line-height: 1.45; }
+.advisor-hub__body small { color: #c2410c; font-weight: 700; }
+.advisor-hub__card > .lnr { color: var(--store-accent); font-size: 18px; }
+.advisor-quiz__help { margin: -4px 0 10px; color: #6b6b6b; font-size: 13px; line-height: 1.45; }
+.advisor-quiz__help i { color: var(--store-accent); }
+.advisor-section + .advisor-section { margin-top: 34px; }
+.advisor-section__title { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 20px; font-weight: 900; color: var(--store-ink); }
+.advisor-section__title i { color: var(--store-accent); }
+.advisor-empty--sm { padding: 22px 18px; }
+.advisor-empty--sm i { font-size: 26px; }
+.advisor-kit { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; align-items: center; margin-bottom: 22px; padding: 16px 18px; border: 2px solid #bfe6cd; border-radius: 14px; background: #f0fbf4; }
+.advisor-kit span { font-weight: 700; color: #1f5f3a; }
+.advisor-kit strong { grid-row: span 2; font-size: 24px; font-weight: 900; color: #1f5f3a; }
+.advisor-kit small { color: #3f6f52; }
+.advisor-kit.is-over { border-color: #ffd2b3; background: #fff7f0; }
+.advisor-kit.is-over span, .advisor-kit.is-over strong { color: #9a3412; }
+.advisor-kit.is-over small { color: #b45309; }

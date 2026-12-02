@@ -32,7 +32,7 @@
         <div class="racket-fit__links">
             @if (fit.MatchPercent < 80)
             {
-                <a asp-controller="Advisor" asp-action="Index"><i class="fa fa-magic" aria-hidden="true"></i> Xem vợt hợp với bạn hơn</a>
+                <a asp-controller="Advisor" asp-action="Racket"><i class="fa fa-magic" aria-hidden="true"></i> Xem vợt hợp với bạn hơn</a>
             }
             <a asp-controller="Advisor" asp-action="Reset">Đổi hồ sơ</a>
         </div>
@@ -40,7 +40,7 @@
 }
 else
 {
-    <a class="racket-fit racket-fit--cta" asp-controller="Advisor" asp-action="Index">
+    <a class="racket-fit racket-fit--cta" asp-controller="Advisor" asp-action="Racket">
         <i class="fa fa-magic" aria-hidden="true"></i>
         <span>
             <strong>Vợt này có hợp với bạn không?</strong>

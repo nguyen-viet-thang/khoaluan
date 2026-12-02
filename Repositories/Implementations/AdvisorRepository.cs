@@ -88,6 +88,44 @@ public sealed class AdvisorRepository(PopPopDbContext context) : IAdvisorReposit
         return brands.OrderByDescending(link => link.ProductCount).ThenBy(link => link.Name).ToList();
     }
 
+    public async Task<IReadOnlyList<CatalogCandidate>> GetCatalogAsync(CancellationToken cancellationToken = default)
+    {
+        var products = await context.Products.AsNoTracking()
+            .Where(product => product.IsActive && product.Category!.IsActive && product.Brand!.IsActive)
+            .Include(product => product.Category)
+            .Include(product => product.Brand)
+            .Include(product => product.ProductImages)
+            .Include(product => product.SpecValues).ThenInclude(value => value.Option!).ThenInclude(option => option.Attribute)
+            .Include(product => product.ProductVariants.Where(variant => variant.IsActive))
+                .ThenInclude(variant => variant.SpecValues).ThenInclude(value => value.Option!).ThenInclude(option => option.Attribute)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        return products.Select(product => new CatalogCandidate(
+            product.Id,
+            product.Name,
+            CatalogKindResolver.Resolve(product.Category?.Name),
+            product.BrandId,
+            product.Brand?.Name ?? string.Empty,
+            PrimaryImage(product),
+            Specs(product.SpecValues.Select(value => value.Option)),
+            product.ProductVariants
+                .Select(variant => new CatalogVariantCandidate(
+                    variant.Id,
+                    variant.VariantLabel,
+                    variant.Price,
+                    variant.StockQuantity,
+                    Specs(variant.SpecValues.Select(value => value.Option))))
+                .ToList())).ToList();
+    }
+
+    /// <summary>"Size" → "42", "Màu" → "Trắng"... (first value per attribute).</summary>
+    private static IReadOnlyDictionary<string, string> Specs(IEnumerable<SpecOption?> options) =>
+        options.OfType<SpecOption>()
+            .Where(option => option.Attribute is not null)
+            .GroupBy(option => option.Attribute!.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().Value, StringComparer.OrdinalIgnoreCase);
+
     private Task<int?> CategoryOfAttributeAsync(string attributeName, CancellationToken cancellationToken) =>
         context.SpecAttributes.AsNoTracking()
             .Where(attribute => attribute.Name == attributeName)

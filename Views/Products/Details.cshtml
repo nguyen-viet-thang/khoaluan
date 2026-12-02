@@ -75,6 +75,17 @@
                 }
 
                 <partial name="_RacketFit" model="fitPanel" />
+                @if (ViewData["AdvisorTopic"] is PopPop.Models.AdvisorTopicInfo advisorTopic)
+                {
+                    <a class="racket-fit racket-fit--cta" asp-controller="Advisor" asp-action="Topic" asp-route-id="@advisorTopic.Slug">
+                        <i class="fa @advisorTopic.Icon" aria-hidden="true"></i>
+                        <span>
+                            <strong>Chưa chắc chọn @advisorTopic.Title.ToLowerInvariant() nào?</strong>
+                            @advisorTopic.Tagline
+                        </span>
+                        <span class="lnr lnr-arrow-right" aria-hidden="true"></span>
+                    </a>
+                }
 
                 @if (Model.Variants.Count == 0)
                 {

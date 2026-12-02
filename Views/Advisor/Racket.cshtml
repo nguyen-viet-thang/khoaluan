@@ -1,6 +1,6 @@
 @model PopPop.Models.AdvisorPageViewModel
 @{
-    ViewData["Title"] = "Tư vấn chọn vợt";
+    ViewData["Title"] = "Tư vấn chọn vợt · Tư vấn sản phẩm";
     var profile = Model.Profile;
 
     (string Name, string Value, string Label, string Note, string Icon)[] levels =
@@ -41,7 +41,8 @@
 
 <section class="advisor-hero">
     <div class="container">
-        <span class="advisor-hero__eyebrow"><i class="fa fa-magic" aria-hidden="true"></i> Tư vấn thông minh</span>
+        <a class="advisor-hero__back" asp-action="Index"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Tư vấn sản phẩm</a>
+        <span class="advisor-hero__eyebrow"><i class="fa fa-magic" aria-hidden="true"></i> Tư vấn chọn vợt</span>
         <h1>Chọn vợt hợp với chính bạn</h1>
         <p>Không cần hiểu 3U, 4U, nặng đầu hay thân cứng. Trả lời 4 câu hỏi, hệ thống quy đổi lối chơi của bạn thành thông số,
            chấm điểm từng cây vợt còn hàng và giải thích rõ vì sao nên chọn.</p>
@@ -51,8 +52,8 @@
 <section class="advisor section_gap_bottom">
     <div class="container">
         <div class="advisor__grid">
-            <form class="advisor-quiz" id="advisor-form" method="get" asp-action="Index"
-                  data-results-url="@Url.Action("Results", "Advisor")">
+            <form class="advisor-quiz" id="advisor-form" method="get" asp-action="Racket"
+                  data-results-url="@Url.Action("Results", "Advisor")" data-required="Level,Style,Wrist,Budget">
                 @{
                     var groups = new[]
                     {
@@ -108,51 +109,5 @@
 </section>
 
 @section Scripts {
-    <script>
-        (function () {
-            const form = document.getElementById('advisor-form');
-            const results = document.getElementById('advisor-results');
-            if (!form || !results) return;
-            const required = ['Level', 'Style', 'Wrist', 'Budget'];
-            let requestId = 0;
-
-            const complete = () => required.every(name => form.querySelector(`input[name="${name}"]:checked`));
-            const query = () => {
-                const params = new URLSearchParams();
-                for (const [key, value] of new FormData(form)) {
-                    if (value !== '') params.append(key, value);
-                }
-                return params.toString();
-            };
-
-            // Answers update the recommendation instantly once all 4 questions are answered.
-            async function refresh() {
-                if (!complete()) return;
-                const params = query();
-                const current = ++requestId;
-                results.classList.add('is-loading');
-                try {
-                    const response = await fetch(`${form.dataset.resultsUrl}?${params}`, { headers: { 'X-Requested-With': 'fetch' } });
-                    if (!response.ok) throw new Error(response.statusText);
-                    const html = await response.text();
-                    if (current !== requestId) return;
-                    results.innerHTML = html;
-                    history.replaceState(null, '', `${form.getAttribute('action')}?${params}`);
-                    if (window.innerWidth < 992) results.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                } catch {
-                    form.submit();
-                } finally {
-                    if (current === requestId) results.classList.remove('is-loading');
-                }
-            }
-
-            form.addEventListener('change', refresh);
-            form.addEventListener('submit', event => {
-                if (complete()) {
-                    event.preventDefault();
-                    refresh();
-                }
-            });
-        })();
-    </script>
+    <script src="~/js/advisor.js" asp-append-version="true"></script>
 }
