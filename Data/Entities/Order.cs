@@ -30,6 +30,12 @@ public class Order : IBaseEntity<int>
 
     public DateTime? PaidAt { get; set; }
 
+    /// <summary>When staff confirmed the refund of a paid-then-cancelled online order (UTC).</summary>
+    public DateTime? RefundedAt { get; set; }
+
+    /// <summary>Reference of the refund (VNPAY refund / bank transfer code) entered by staff.</summary>
+    public string? RefundReference { get; set; }
+
     /// <summary>
     /// Set when the reserved stock was returned (order cancelled); prevents restocking twice.
     /// </summary>

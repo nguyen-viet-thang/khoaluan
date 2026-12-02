@@ -17,6 +17,7 @@
         "Thông tin giao hàng không hợp lệ"
     ];
 }
+<div data-live-region="orders" data-live-id="@Model.Id">
 <div class="admin-page-heading">
     <div>
         <h2>Đơn hàng @Model.OrderCode <span class="admin-status @OrderDisplay.StatusClass(Model.Status)">@Model.StatusText</span></h2>
@@ -60,11 +61,15 @@
         <section class="admin-detail-card admin-cancel-panel mb-4" id="cancel-panel" hidden>
             <h3>Hủy đơn @Model.OrderCode</h3>
             <form asp-area="@area" asp-controller="Orders" asp-action="UpdateStatus" method="post"
-                  data-confirm="Hủy đơn hàng @Model.OrderCode và hoàn lại tồn kho?">
+                  data-confirm="@(Model.PaymentStatus == PaymentStatus.Paid ? $"Hủy đơn hàng {Model.OrderCode}, hoàn lại tồn kho và chuyển đơn sang chờ hoàn {Model.TotalAmount:N0} ₫ cho khách?" : $"Hủy đơn hàng {Model.OrderCode} và hoàn lại tồn kho?")">
                 <input type="hidden" name="id" value="@Model.Id" />
                 <input type="hidden" name="nextStatus" value="@OrderStatus.Cancelled" />
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
                 <input type="hidden" name="fromDetails" value="true" />
+                @if (Model.PaymentStatus == PaymentStatus.Paid)
+                {
+                    <p class="admin-stat-note mb-2"><i class="fa fa-info-circle"></i> Khách đã thanh toán VNPAY: sau khi hủy, đơn chuyển sang <strong>Chờ hoàn tiền</strong> và cửa hàng phải hoàn @Model.TotalAmount.ToString("N0") ₫ cho khách.</p>
+                }
                 <div class="admin-chips mb-2" role="group" aria-label="Lý do thường gặp">
                     @foreach (var reason in cancelReasons)
                     {
@@ -81,13 +86,39 @@
     }
 }
 
+@if (Model.PaymentStatus == PaymentStatus.RefundPending)
+{
+    <section class="admin-panel mb-4 border border-warning" id="order-refund">
+        <div class="admin-panel-header"><h3><i class="fa fa-undo"></i> Cần hoàn tiền cho khách</h3></div>
+        <p class="mb-2">
+            Đơn đã hủy nhưng khách đã thanh toán <strong>@Model.TotalAmount.ToString("N0") ₫</strong> qua VNPAY.
+            Hãy hoàn tiền trên cổng quản trị VNPAY (hoặc chuyển khoản cho khách), sau đó nhập mã giao dịch hoàn tiền để ghi nhận.
+            Khách sẽ nhận được thông báo.
+        </p>
+        <form asp-area="@area" asp-controller="Orders" asp-action="MarkRefunded" asp-route-id="@Model.Id" method="post"
+              data-confirm="Xác nhận đã hoàn @Model.TotalAmount.ToString("N0") ₫ cho khách của đơn @Model.OrderCode?">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <div class="admin-actions">
+                <label for="refund-reference" class="visually-hidden">Mã giao dịch hoàn tiền</label>
+                <input id="refund-reference" name="refundReference" class="form-control" maxlength="100" required style="max-width:360px"
+                       placeholder="Mã giao dịch hoàn tiền (VNPAY / chuyển khoản)" />
+                <button class="btn btn-warning" type="submit"><i class="fa fa-check"></i> Đã hoàn tiền</button>
+            </div>
+        </form>
+    </section>
+}
+
 <div class="admin-order-grid mb-4">
     <section class="admin-detail-card">
         <h3>Thông tin đơn hàng</h3>
-        <div class="admin-detail-row"><span>Thanh toán</span><strong>@(Model.PaymentMethod == PaymentMethod.VnPay ? "VNPAY" : "COD") — @(Model.PaymentStatus == PaymentStatus.Paid ? "Đã thanh toán" : Model.AwaitingOnlinePayment ? "Chờ khách thanh toán" : "Chưa thanh toán")</strong></div>
+        <div class="admin-detail-row"><span>Thanh toán</span><strong>@(Model.PaymentMethod == PaymentMethod.VnPay ? "VNPAY" : "COD") — @OrderDisplay.PaymentStatusText(Model.PaymentStatus, Model.AwaitingOnlinePayment)</strong></div>
         @if (Model.PaidAt.HasValue)
         {
             <div class="admin-detail-row"><span>Thanh toán lúc</span><span>@ShopClock.ToLocal(Model.PaidAt.Value).ToString("dd/MM/yyyy HH:mm")</span></div>
+        }
+        @if (Model.PaymentStatus == PaymentStatus.Refunded)
+        {
+            <div class="admin-detail-row"><span>Đã hoàn tiền</span><span>@(Model.RefundedAt is { } refundedAt ? ShopClock.ToLocal(refundedAt).ToString("dd/MM/yyyy HH:mm") : "") · mã @Model.RefundReference</span></div>
         }
         <div class="admin-detail-row"><span>Mã đơn</span><strong>@Model.OrderCode</strong></div>
         <div class="admin-detail-row"><span>Khách hàng</span><strong>@Model.CustomerName</strong></div>
@@ -140,3 +171,4 @@
 {
     <partial name="_OrderChat" model="Model.Chat" />
 }
+</div>

@@ -38,7 +38,11 @@ public interface IOrderService
     /// <summary>Fills recipient fields from the customer's most recent order, if any. Returns false when there is none.</summary>
     Task<bool> PrefillCheckoutFromLastOrderAsync(string userId, CheckoutViewModel checkout, CancellationToken cancellationToken = default);
     /// <summary>Customer cancels their own order while it is still waiting for confirmation.</summary>
-    Task CancelByCustomerAsync(int orderId, string userId, string? reason, CancellationToken cancellationToken = default);
+    /// <summary>Cancels a not-yet-confirmed order; returns true when it was already paid online and now awaits a refund.</summary>
+    Task<bool> CancelByCustomerAsync(int orderId, string userId, string? reason, CancellationToken cancellationToken = default);
+
+    /// <summary>Staff confirm they returned the money of a paid-then-cancelled order (manual refund).</summary>
+    Task MarkRefundedAsync(int orderId, string? refundReference, string actorName, CancellationToken cancellationToken = default);
 
     Task<AdminDashboardViewModel> GetAdminDashboardAsync(CancellationToken cancellationToken = default);
     Task<OrderManagementListViewModel> GetManagementOrdersAsync(OrderStatus? status, string? search, CancellationToken cancellationToken = default);

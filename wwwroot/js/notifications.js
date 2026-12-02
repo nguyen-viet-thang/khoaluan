@@ -85,5 +85,15 @@
         document.dispatchEvent(new CustomEvent('pp:order-message', { detail: payload }));
     });
 
+    // An order/claim changed: live-refresh.js re-renders open pages that show it (no F5 needed).
+    connection.on('DataChanged', (payload) => {
+        document.dispatchEvent(new CustomEvent('pp:data-changed', { detail: payload }));
+    });
+
+    // After a dropped connection, pushes sent meanwhile were missed: let open pages catch up once.
+    connection.onreconnected(() => {
+        document.dispatchEvent(new CustomEvent('pp:data-changed', { detail: { url: '*' } }));
+    });
+
     connection.start().catch(() => { /* offline or signed out: notifications still appear on next page load */ });
 })();

@@ -157,6 +157,124 @@ progress {
     box-shadow: var(--brand-ring);
 }
 
+/* ---------- Form fields: clearly visible borders on every layout ----------
+   The old borders (#ece3dc / #dee2e6 on white, ~1.2:1) were hard to see. --field-border (#8a94a3) gives ~3:1,
+   the WCAG minimum for the edge of an input; hover and focus get darker / brand-coloured.
+   "html body" raises specificity above the per-layout rules (identity-style.css, storefront.css, admin.css). */
+:root {
+    --field-border: #8a94a3;
+    --field-border-hover: #5f6b7a;
+    --field-placeholder: #6b7280;
+    --field-disabled-bg: #f1f3f5;
+}
+
+html body .form-control,
+html body .form-select,
+html body .custom-select,
+html body .nice-select,
+html body .identity-page .form-control,
+html body #search_input_box .search-form .form-control,
+html body .order-chat textarea {
+    border-color: var(--field-border);
+}
+
+html body .form-control:hover,
+html body .form-select:hover,
+html body .custom-select:hover,
+html body .nice-select:hover,
+html body .identity-page .form-control:hover,
+html body .order-chat textarea:hover {
+    border-color: var(--field-border-hover);
+}
+
+html body .form-control:focus,
+html body .form-select:focus,
+html body .custom-select:focus,
+html body .nice-select:focus,
+html body .nice-select.open,
+html body .identity-page .form-control:focus,
+html body #search_input_box .search-form .form-control:focus,
+html body .order-chat textarea:focus {
+    border-color: var(--brand-600);
+    box-shadow: 0 0 0 .2rem rgba(255, 108, 0, .25);
+    outline: 0;
+}
+
+html body .form-control::placeholder,
+html body .order-chat textarea::placeholder {
+    color: var(--field-placeholder);
+    opacity: 1;
+}
+
+html body .form-control:disabled,
+html body .form-control[readonly],
+html body .form-select:disabled {
+    background-color: var(--field-disabled-bg);
+    border-color: #c3c9d1;
+}
+
+/* Checkboxes and radios (Bootstrap 5 + Bootstrap 4 custom controls). */
+html body .form-check-input:not(:checked),
+html body .custom-control-label::before {
+    border-color: var(--field-border);
+}
+
+/* Validation keeps its meaning (red), also on hover. */
+html body .form-control.input-validation-error,
+html body .form-control.is-invalid,
+html body .form-select.is-invalid {
+    border-color: #dc3545;
+}
+
+/* ---------- Live refresh (wwwroot/js/live-refresh.js) ---------- */
+@keyframes pp-live-flash {
+    from { box-shadow: 0 0 0 3px rgba(255, 108, 0, .35); }
+    to { box-shadow: 0 0 0 3px rgba(255, 108, 0, 0); }
+}
+
+.pp-live-flash {
+    animation: pp-live-flash 1.2s ease-out;
+    border-radius: 12px;
+}
+
+.pp-live-notice {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 1080;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: #1f2328;
+    color: #fff;
+    font-size: 14px;
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .45);
+}
+
+.pp-live-notice button {
+    border: 0;
+    border-radius: 999px;
+    padding: 5px 14px;
+    background: var(--brand);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pp-live-notice .pp-live-notice__close {
+    padding: 0 6px;
+    background: transparent;
+    font-size: 20px;
+    line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pp-live-flash { animation: none; }
+}
+
 /* ---------- Text, badges, alerts, lists, navs, pagination ---------- */
 .text-primary { color: var(--brand-600) !important; }
 .bg-primary, .badge-primary { background-color: var(--brand) !important; color: #fff; }

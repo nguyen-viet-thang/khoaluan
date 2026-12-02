@@ -1,7 +1,7 @@
 @model PopPop.Models.OrderChatViewModel
 @* Order support thread (customer ↔ shop). Used on the customer's order page and on the staff/admin order page.
    wwwroot/js/order-chat.js sends without reloading and refreshes live on "OrderMessageReceived". *@
-<section class="order-chat" id="order-chat" data-order-id="@Model.OrderId" data-thread-url="@Model.ThreadUrl" aria-label="Trao đổi về đơn hàng">
+<section class="order-chat" id="order-chat" data-live-keep data-order-id="@Model.OrderId" data-thread-url="@Model.ThreadUrl" aria-label="Trao đổi về đơn hàng">
     <header class="order-chat__head">
         <span class="order-chat__icon"><i class="fa fa-comments" aria-hidden="true"></i></span>
         <div>

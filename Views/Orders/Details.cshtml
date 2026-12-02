@@ -24,7 +24,7 @@
     var currentStep = Array.FindIndex(trackingSteps, step => step.Status == Model.Status);
 }
 
-<section class="section_gap">
+<section class="section_gap" data-live-region="orders" data-live-id="@Model.Id">
     <div class="container">
         <a asp-controller="Orders" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Đơn hàng của tôi</a>
         @if (TempData["OrderSuccess"] is string orderSuccess)
@@ -70,10 +70,28 @@
                 <p><strong>Ngày đặt:</strong> @Model.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 <p><strong>Cập nhật gần nhất:</strong> @Model.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
                 <p><strong>Phương thức thanh toán:</strong> @(Model.PaymentMethod == PaymentMethod.VnPay ? "VNPAY" : "Thanh toán khi nhận hàng (COD)")</p>
-                <p><strong>Trạng thái thanh toán:</strong> @(Model.PaymentStatus == PaymentStatus.Paid ? "Đã thanh toán" : Model.AwaitingOnlinePayment ? "Chờ thanh toán VNPAY" : "Chưa thanh toán")</p>
+                <p><strong>Trạng thái thanh toán:</strong> @OrderDisplay.PaymentStatusText(Model.PaymentStatus, Model.AwaitingOnlinePayment)</p>
                 @if (Model.PaidAt.HasValue)
                 {
                     <p><strong>Thanh toán lúc:</strong> @Model.PaidAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                }
+                @if (Model.PaymentStatus == PaymentStatus.RefundPending)
+                {
+                    <div class="alert alert-warning" role="status">
+                        Đơn hàng đã hủy nhưng bạn đã thanh toán <strong>@Model.TotalAmount.ToString("N0") ₫</strong> qua VNPAY.
+                        Cửa hàng sẽ hoàn lại toàn bộ số tiền và gửi thông báo cho bạn khi hoàn xong.
+                    </div>
+                }
+                else if (Model.PaymentStatus == PaymentStatus.Refunded)
+                {
+                    <div class="alert alert-success" role="status">
+                        Đã hoàn <strong>@Model.TotalAmount.ToString("N0") ₫</strong>
+                        @if (Model.RefundedAt.HasValue)
+                        {
+                            <text>lúc @Model.RefundedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</text>
+                        }
+                        (mã giao dịch: @Model.RefundReference). Tùy ngân hàng, tiền có thể mất vài ngày làm việc để về tài khoản.
+                    </div>
                 }
                 <p><strong>Người nhận:</strong> @Model.RecipientName</p>
                 <p><strong>Số điện thoại:</strong> @Model.RecipientPhone</p>

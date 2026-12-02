@@ -9,6 +9,7 @@
     var statuses = Enum.GetValues<OrderStatus>();
     var selectable = Model.Orders.Count(order => order.NextStatus.HasValue && !order.AwaitingOnlinePayment);
 }
+<div data-live-region="orders">
 <div class="admin-page-heading">
     <div>
         <h2>Danh sách đơn hàng</h2>
@@ -128,7 +129,15 @@
                                 <td>@order.CustomerName<div class="admin-stat-note">@order.CustomerPhone</div></td>
                                 <td>@ShopClock.ToLocal(order.CreatedAt).ToString("dd/MM HH:mm")<div class="admin-stat-note">@OrderDisplay.Ago(order.CreatedAt)</div></td>
                                 <td>
-                                    @if (order.PaymentStatus == PaymentStatus.Paid)
+                                    @if (order.PaymentStatus == PaymentStatus.RefundPending)
+                                    {
+                                        <span class="admin-pay is-waiting"><i class="fa fa-undo"></i>VNPAY · Cần hoàn tiền</span>
+                                    }
+                                    else if (order.PaymentStatus == PaymentStatus.Refunded)
+                                    {
+                                        <span class="admin-pay"><i class="fa fa-undo"></i>VNPAY · Đã hoàn tiền</span>
+                                    }
+                                    else if (order.PaymentStatus == PaymentStatus.Paid)
                                     {
                                         <span class="admin-pay is-paid"><i class="fa fa-check"></i>@(order.PaymentMethod == PaymentMethod.VnPay ? "VNPAY" : "COD") · Đã thu</span>
                                     }
@@ -164,4 +173,5 @@
             </table>
         </div>
     }
+</div>
 </div>

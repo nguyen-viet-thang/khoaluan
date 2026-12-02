@@ -169,17 +169,30 @@ public sealed class OrderService : IOrderService
                 return ("04", null);
             }
 
-            if (order.PaymentStatus == PaymentStatus.Paid || order.Status == OrderStatus.Cancelled)
+            if (order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.RefundPending or PaymentStatus.Refunded)
             {
                 return ("02", null);
             }
 
             if (!paymentSucceeded)
             {
-                return ("00", null);
+                return (order.Status == OrderStatus.Cancelled ? "02" : "00", null);
             }
 
             var now = DateTime.UtcNow;
+            if (order.Status == OrderStatus.Cancelled)
+            {
+                // The money arrived after the order was cancelled (the customer cancelled in another tab, or the
+                // payment window expired while they were paying): record it so the shop refunds it.
+                order.PaymentStatus = PaymentStatus.RefundPending;
+                order.PaidAt = now;
+                order.UpdatedAt = now;
+                AppendNote(order, "VNPAY báo thanh toán thành công sau khi đơn đã hủy"
+                    + (string.IsNullOrWhiteSpace(transactionNo) ? "" : $" (mã giao dịch {transactionNo.Trim()})")
+                    + ". Cần hoàn tiền cho khách.");
+                return ("00", order);
+            }
+
             order.PaymentStatus = PaymentStatus.Paid;
             order.PaidAt = now;
             order.UpdatedAt = now;
@@ -191,7 +204,11 @@ public sealed class OrderService : IOrderService
             return ("00", order);
         }, cancellationToken);
 
-        if (paidOrder is not null)
+        if (paidOrder?.PaymentStatus == PaymentStatus.RefundPending)
+        {
+            await NotifyRefundPendingAsync(paidOrder, "Khách đã thanh toán VNPAY sau khi đơn bị hủy.", cancellationToken);
+        }
+        else if (paidOrder is not null)
         {
             await NotifyStaffOfNewOrderAsync(paidOrder, "đã thanh toán VNPAY", cancellationToken);
         }
@@ -272,6 +289,8 @@ public sealed class OrderService : IOrderService
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             PaidAt = order.PaidAt,
+            RefundedAt = order.RefundedAt,
+            RefundReference = order.RefundReference,
             CreatedAt = order.CreatedAt,
             UpdatedAt = order.UpdatedAt,
             RecipientName = order.RecipientName ?? string.Empty,
@@ -306,7 +325,7 @@ public sealed class OrderService : IOrderService
         return true;
     }
 
-    public async Task CancelByCustomerAsync(
+    public async Task<bool> CancelByCustomerAsync(
         int orderId,
         string userId,
         string? reason,
@@ -334,14 +353,69 @@ public sealed class OrderService : IOrderService
                 : $"Khách hàng đã hủy đơn. Lý do: {reason.Trim()}");
             order.Status = OrderStatus.Cancelled;
             order.UpdatedAt = now;
+            MarkRefundPendingIfPaid(order);
             return order;
         }, cancellationToken);
 
+        var reasonText = string.IsNullOrWhiteSpace(reason) ? "Khách không ghi lý do." : $"Lý do: {reason.Trim()}.";
+        if (cancelled.PaymentStatus == PaymentStatus.RefundPending)
+        {
+            await NotifyRefundPendingAsync(cancelled, $"Khách đã hủy đơn đã thanh toán VNPAY. {reasonText}", cancellationToken);
+            return true;
+        }
+
         await _notificationService.NotifyStaffAsync(
             $"Khách đã hủy đơn {cancelled.OrderCode}",
-            (string.IsNullOrWhiteSpace(reason) ? "Khách không ghi lý do." : $"Lý do: {reason.Trim()}.")
-                + " Tồn kho đã được hoàn lại; không cần chuẩn bị hàng cho đơn này.",
+            reasonText + " Tồn kho đã được hoàn lại; không cần chuẩn bị hàng cho đơn này.",
             $"/Staff/Orders/Details/{cancelled.Id}",
+            cancellationToken);
+        return false;
+    }
+
+    public async Task MarkRefundedAsync(
+        int orderId,
+        string? refundReference,
+        string actorName,
+        CancellationToken cancellationToken = default)
+    {
+        var reference = refundReference?.Trim();
+        if (string.IsNullOrEmpty(reference))
+        {
+            throw new InvalidOperationException("Vui lòng nhập mã giao dịch hoàn tiền (mã hoàn VNPAY hoặc mã chuyển khoản).");
+        }
+
+        if (reference.Length > 100)
+        {
+            throw new InvalidOperationException("Mã giao dịch hoàn tiền tối đa 100 ký tự.");
+        }
+
+        var refunded = await _unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            var order = await _orderRepository.GetDetailsForManagementAsync(orderId, token)
+                ?? throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
+
+            if (order.PaymentStatus != PaymentStatus.RefundPending)
+            {
+                throw new InvalidOperationException(order.PaymentStatus == PaymentStatus.Refunded
+                    ? "Đơn hàng này đã được ghi nhận hoàn tiền trước đó."
+                    : "Đơn hàng này không có khoản tiền cần hoàn.");
+            }
+
+            var now = DateTime.UtcNow;
+            order.PaymentStatus = PaymentStatus.Refunded;
+            order.RefundedAt = now;
+            order.RefundReference = reference;
+            order.UpdatedAt = now;
+            AppendNote(order, $"Đã hoàn {order.TotalAmount:N0} ₫ cho khách ({actorName}, mã giao dịch {reference}).");
+            return order;
+        }, cancellationToken);
+
+        await _notificationService.NotifyCustomerAboutOrderAsync(
+            refunded.Id,
+            refunded.UserId,
+            $"Đơn hàng {refunded.OrderCode} đã được hoàn tiền",
+            $"Cửa hàng đã hoàn {refunded.TotalAmount:N0} ₫ cho đơn hàng đã hủy (mã giao dịch {reference}). "
+                + "Tùy ngân hàng, tiền có thể mất vài ngày làm việc để về tài khoản của bạn.",
             cancellationToken);
     }
 
@@ -454,6 +528,8 @@ public sealed class OrderService : IOrderService
             PaymentMethod = order.PaymentMethod,
             PaymentStatus = order.PaymentStatus,
             PaidAt = order.PaidAt,
+            RefundedAt = order.RefundedAt,
+            RefundReference = order.RefundReference,
             CreatedAt = order.CreatedAt,
             CustomerName = order.User?.FullName ?? order.User?.UserName ?? "Khách hàng",
             CustomerAccountPhone = order.User?.PhoneNumber ?? order.User?.UserName ?? string.Empty,
@@ -506,6 +582,7 @@ public sealed class OrderService : IOrderService
                 AppendNote(order, string.IsNullOrWhiteSpace(cancelReason)
                     ? $"Cửa hàng đã hủy đơn ({actorName})."
                     : $"Cửa hàng đã hủy đơn ({actorName}). Lý do: {cancelReason.Trim()}");
+                MarkRefundPendingIfPaid(order);
             }
 
             // COD: the courier collects the money on delivery, so a delivered order is a paid order.
@@ -525,6 +602,11 @@ public sealed class OrderService : IOrderService
             updated.Id, updated.OrderCode, updated.UserId, updated.Status, updated.TotalAmount,
             nextStatus == OrderStatus.Cancelled ? cancelReason : null,
             cancellationToken);
+
+        if (updated.PaymentStatus == PaymentStatus.RefundPending)
+        {
+            await NotifyRefundPendingAsync(updated, $"Cửa hàng ({actorName}) đã hủy đơn đã thanh toán VNPAY.", cancellationToken);
+        }
     }
 
     public async Task<BulkOrderUpdateResult> AdvanceOrdersAsync(
@@ -571,6 +653,37 @@ public sealed class OrderService : IOrderService
             $"Đơn hàng mới {order.OrderCode}",
             $"{order.RecipientName} · {order.OrderItems.Sum(item => item.Quantity)} sản phẩm · {order.TotalAmount:N0} ₫ ({paymentText}). Đang chờ xác nhận.",
             $"/Staff/Orders/Details/{order.Id}",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Cancelling an order whose money the shop already holds (paid online) creates a refund the shop owes.
+    /// A COD order is only marked paid on delivery, so it can never be paid and cancelled.
+    /// </summary>
+    private static void MarkRefundPendingIfPaid(Order order)
+    {
+        if (order.PaymentStatus == PaymentStatus.Paid)
+        {
+            order.PaymentStatus = PaymentStatus.RefundPending;
+            AppendNote(order, $"Đơn đã thanh toán {order.TotalAmount:N0} ₫ nên cần hoàn tiền cho khách.");
+        }
+    }
+
+    /// <summary>Tells staff a refund is due and the customer that their money will be returned.</summary>
+    private async Task NotifyRefundPendingAsync(Order order, string reason, CancellationToken cancellationToken)
+    {
+        await _notificationService.NotifyStaffAsync(
+            $"Cần hoàn tiền đơn {order.OrderCode}",
+            $"{reason} Hoàn {order.TotalAmount:N0} ₫ cho khách qua VNPAY rồi bấm \"Đã hoàn tiền\" trong chi tiết đơn.",
+            $"/Staff/Orders/Details/{order.Id}",
+            cancellationToken);
+
+        await _notificationService.NotifyCustomerAboutOrderAsync(
+            order.Id,
+            order.UserId,
+            $"Đơn hàng {order.OrderCode} sẽ được hoàn tiền",
+            $"Đơn hàng đã hủy nhưng bạn đã thanh toán {order.TotalAmount:N0} ₫ qua VNPAY. "
+                + "Cửa hàng sẽ hoàn lại toàn bộ số tiền và báo cho bạn khi đã hoàn xong.",
             cancellationToken);
     }
 

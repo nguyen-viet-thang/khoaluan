@@ -83,6 +83,28 @@ public abstract class OrderManagementController : Controller
             : BackToList(returnUrl);
     }
 
+    /// <summary>Staff refunded a paid-then-cancelled order by hand (VNPAY merchant portal / bank transfer) and record it.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkRefunded(int id, string? refundReference, string? returnUrl, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _orderService.MarkRefundedAsync(id, refundReference, ActorName, cancellationToken);
+            TempData["SuccessMessage"] = "Đã ghi nhận hoàn tiền và thông báo cho khách.";
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (InvalidOperationException exception)
+        {
+            TempData["ErrorMessage"] = exception.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id, returnUrl = LocalOrNull(returnUrl) });
+    }
+
     /// <summary>Moves every selected order one step forward (bulk action on the list).</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]

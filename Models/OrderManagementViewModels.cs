@@ -14,6 +14,8 @@ public sealed class OrderManagementRowViewModel
     public PaymentMethod PaymentMethod { get; init; }
     public PaymentStatus PaymentStatus { get; init; }
     public DateTime? PaidAt { get; init; }
+    public DateTime? RefundedAt { get; init; }
+    public string? RefundReference { get; init; }
     public decimal TotalAmount { get; init; }
 
     /// <summary>The forward step staff can take with one click (null when the order is finished).</summary>
@@ -71,6 +73,8 @@ public sealed class OrderManagementDetailsViewModel
     public PaymentMethod PaymentMethod { get; init; }
     public PaymentStatus PaymentStatus { get; init; }
     public DateTime? PaidAt { get; init; }
+    public DateTime? RefundedAt { get; init; }
+    public string? RefundReference { get; init; }
     public DateTime CreatedAt { get; init; }
     public string CustomerName { get; init; } = string.Empty;
     /// <summary>Phone number the customer account signs in with.</summary>

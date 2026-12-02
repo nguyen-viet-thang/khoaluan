@@ -179,7 +179,17 @@ public class OrdersController : Controller
         var resultCode = await _orderService.ProcessVnPayNotificationAsync(
             callback.OrderId, callback.Amount, callback.Succeeded, callback.TransactionNo, cancellationToken);
 
-        if (callback.Succeeded && resultCode is "00" or "02")
+        // The return URL is anonymous (the sign-in cookie may be missing after the gateway round trip).
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var paidOrder = userId is not null && callback.Succeeded && resultCode is "00" or "02"
+            ? await _orderService.GetDetailsForUserAsync(callback.OrderId, userId, cancellationToken)
+            : null;
+        if (paidOrder?.PaymentStatus is PaymentStatus.RefundPending or PaymentStatus.Refunded)
+        {
+            TempData["OrderError"] = "Đơn hàng đã bị hủy trước khi thanh toán hoàn tất. Cửa hàng đã ghi nhận khoản thanh toán "
+                + "và sẽ hoàn lại toàn bộ số tiền cho bạn.";
+        }
+        else if (callback.Succeeded && resultCode is "00" or "02")
         {
             TempData["OrderSuccess"] = "Thanh toán VNPAY thành công! Cửa hàng sẽ xác nhận và chuẩn bị đơn hàng cho bạn.";
         }
@@ -257,8 +267,10 @@ public class OrdersController : Controller
     {
         try
         {
-            await _orderService.CancelByCustomerAsync(id, GetUserId(), reason, cancellationToken);
-            TempData["OrderSuccess"] = "Đã hủy đơn hàng.";
+            var refundPending = await _orderService.CancelByCustomerAsync(id, GetUserId(), reason, cancellationToken);
+            TempData["OrderSuccess"] = refundPending
+                ? "Đã hủy đơn hàng. Vì bạn đã thanh toán qua VNPAY, cửa hàng sẽ hoàn lại toàn bộ số tiền và thông báo cho bạn khi hoàn xong."
+                : "Đã hủy đơn hàng.";
         }
         catch (KeyNotFoundException)
         {

@@ -40,8 +40,12 @@
     });
 
     // 3. Filter dropdowns apply immediately (no extra "Lọc" click).
-    document.querySelectorAll('form.admin-toolbar select').forEach(select => {
-        select.addEventListener('change', () => select.form?.requestSubmit());
+    //    Delegated, so it keeps working after live-refresh.js re-renders the list.
+    document.addEventListener('change', event => {
+        const select = event.target;
+        if (select instanceof HTMLSelectElement && select.matches('form.admin-toolbar select')) {
+            select.form?.requestSubmit();
+        }
     });
 
     // 4. Confirm prompts (data-confirm on a form or on the clicked submit button) and no double submits.
@@ -74,10 +78,11 @@
     });
 
     // 5. Select-all checkbox + bulk action bar.
-    const checkAll = document.querySelector('[data-check-all]');
+    //    Elements are looked up on use (not cached) because live-refresh.js may re-render the list.
     const items = () => Array.from(document.querySelectorAll('[data-check-item]'));
-    const bulkBar = document.querySelector('[data-bulk-bar]');
     const syncBulk = () => {
+        const checkAll = document.querySelector('[data-check-all]');
+        const bulkBar = document.querySelector('[data-bulk-bar]');
         const checked = items().filter(item => item.checked).length;
         if (bulkBar) {
             bulkBar.hidden = checked === 0;
@@ -89,15 +94,16 @@
             checkAll.indeterminate = checked > 0 && checked < items().length;
         }
     };
-    checkAll?.addEventListener('change', () => {
-        items().forEach(item => { item.checked = checkAll.checked; });
-        syncBulk();
-    });
     document.addEventListener('change', event => {
-        if (event.target instanceof HTMLElement && event.target.matches('[data-check-item]')) {
+        if (!(event.target instanceof HTMLInputElement)) return;
+        if (event.target.matches('[data-check-all]')) {
+            items().forEach(item => { item.checked = event.target.checked; });
+            syncBulk();
+        } else if (event.target.matches('[data-check-item]')) {
             syncBulk();
         }
     });
+    document.addEventListener('pp:live-updated', syncBulk);
     syncBulk();
 
     // 6. Small UI actions: toggle a panel, fill a field from a chip, copy text.

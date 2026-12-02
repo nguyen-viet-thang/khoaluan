@@ -19,7 +19,7 @@
         || Model.Status == ClaimStatus.Approved
         || Model.Status == ClaimStatus.ReturningToCustomer;
 }
-<section class="section_gap claim-page">
+<section class="section_gap claim-page" data-live-region="claims" data-live-id="@Model.Id">
     <div class="container">
         <a asp-controller="Claims" asp-action="Index" class="store-back"><span class="lnr lnr-arrow-left" aria-hidden="true"></span> Yêu cầu của tôi</a>
         @if (TempData["ClaimSuccess"] is string success) { <div class="alert alert-success" role="alert">@success</div> }

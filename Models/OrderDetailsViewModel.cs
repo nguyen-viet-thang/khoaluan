@@ -11,6 +11,8 @@ public sealed class OrderDetailsViewModel
     public PaymentMethod PaymentMethod { get; init; }
     public PaymentStatus PaymentStatus { get; init; }
     public DateTime? PaidAt { get; init; }
+    public DateTime? RefundedAt { get; init; }
+    public string? RefundReference { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime UpdatedAt { get; init; }
     public required string RecipientName { get; init; }

@@ -18,6 +18,7 @@
         _ => "fa-arrow-right"
     };
 }
+<div data-live-region="claims" data-live-id="@Model.Id" data-live-mode="reload">
 <div class="admin-page-heading">
     <div>
         <h2>Yêu cầu @Model.Code <span class="admin-status @ClaimDisplay.StatusClass(Model.Status)">@ClaimDisplay.StatusText(Model.Status)</span></h2>
@@ -186,6 +187,7 @@
             </ol>
         </section>
     </aside>
+</div>
 </div>
 
 @section Scripts {

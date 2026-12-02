@@ -14,4 +14,7 @@ public sealed class NotificationHub : Hub
 
     /// <summary>An order's support thread got a new message (payload: <c>{ orderId }</c>).</summary>
     public const string OrderMessageEvent = "OrderMessageReceived";
+
+    /// <summary>An order or claim changed (payload: <c>{ url }</c>); open lists/details pages refresh themselves.</summary>
+    public const string DataChangedEvent = "DataChanged";
 }

@@ -32,6 +32,9 @@ public interface INotificationService
         string? cancelReason,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Free-form notification to the customer about one of their orders (e.g. refund updates).</summary>
+    Task NotifyCustomerAboutOrderAsync(int orderId, string customerUserId, string title, string message, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Notifies every active Admin/Staff account (in-site + real time).
     /// </summary>

@@ -232,6 +232,8 @@ namespace PopPop.Data
                     .HasMaxLength(500);
                 entity.Property(e => e.Note)
                     .HasMaxLength(1000);
+                entity.Property(e => e.RefundReference)
+                    .HasMaxLength(100);
 
                 entity.HasOne(e => e.User)
                     .WithMany()

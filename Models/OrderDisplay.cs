@@ -27,6 +27,15 @@ public static class OrderDisplay
         _ => string.Empty
     };
 
+    /// <summary>Payment state shown to staff and customers ("Chờ hoàn tiền", "Đã hoàn tiền", ...).</summary>
+    public static string PaymentStatusText(PaymentStatus status, bool awaitingOnlinePayment) => status switch
+    {
+        PaymentStatus.Paid => "Đã thanh toán",
+        PaymentStatus.RefundPending => "Chờ hoàn tiền",
+        PaymentStatus.Refunded => "Đã hoàn tiền",
+        _ => awaitingOnlinePayment ? "Chờ thanh toán VNPAY" : "Chưa thanh toán"
+    };
+
     /// <summary>Button text for moving an order to <paramref name="next"/>.</summary>
     public static string ActionText(OrderStatus next) => next switch
     {
